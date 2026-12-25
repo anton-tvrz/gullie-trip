@@ -1,5 +1,5 @@
 // Gull Trip: starts everything and runs the rules of the game.
-const VERSION = '1.5', DATE = '25 December 2026'; // shown on the start screen. Raise it with every push.
+const VERSION = '1.5.1', DATE = '25 December 2026'; // shown on the start screen. Raise it with every push.
 const $ = s => document.querySelector(s), bar = p => { $('#bar i').style.width = p + '%'; };
 const fail = m => { const b = $('#start'); b.textContent = m; b.style.fontSize = '20px'; $('#bar').classList.add('done'); };
 
