@@ -1,6 +1,9 @@
 // Gull Trip: starts everything and runs the rules of the game.
+const VERSION = '1.5', DATE = '25 December 2026'; // shown on the start screen. Raise it with every push.
 const $ = s => document.querySelector(s), bar = p => { $('#bar i').style.width = p + '%'; };
 const fail = m => { const b = $('#start'); b.textContent = m; b.style.fontSize = '20px'; $('#bar').classList.add('done'); };
+
+$('#version')?.append(`Version ${VERSION}, ${DATE}`);
 
 async function boot() {
   const fonts = Promise.race([Promise.all(['30px Shrikhand', '700 20px "Barlow Semi Condensed"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => { });

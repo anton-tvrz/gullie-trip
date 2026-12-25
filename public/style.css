@@ -22,7 +22,7 @@ h1,h2{font-family:Shrikhand,Georgia,serif;font-weight:400;margin:0}
 .go p{margin:20px 0 0;color:#fff;font-size:17px;text-shadow:0 1px 5px rgba(9,42,52,.85),0 0 2px rgba(9,42,52,.9)}
 #bar{height:6px;border-radius:3px;background:rgba(255,255,255,.35);margin-top:16px;overflow:hidden}#bar i{display:block;height:100%;width:4%;background:var(--gold);transition:width .3s}
 #bar.done{visibility:hidden}
-#offline{font-weight:700}
+#offline{font-weight:700}#offline:not([hidden])+#version{margin-top:4px}
 @media(orientation:landscape) and (max-height:760px){#title{flex-direction:row;align-items:flex-end}.mast{align-self:center}.go{width:44%}.where{margin-top:18px}}
 
 /* in play */

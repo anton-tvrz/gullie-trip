@@ -12,6 +12,7 @@ Browser game for one phone: a Pixel 10, Chrome, installed to the home screen, of
 
 ## Rules
 
+- Raise `VERSION` (and `DATE`) at the top of `main.js` with every push. It is on the start screen, so Anton can see whether a phone or tablet has updated.
 - Renderer is WebGL2 (`WebGLRenderer`). Do not switch to WebGPU: it was unreliable on the Pixel 10's PowerVR graphics chip when last checked.
 - Static scenery goes through `Mesher`, so it is merged. Stay under about 330 draw calls and 400,000 triangles in the worst view. Scenery more than 880 m away is hidden, so keep `fog` far at about 1000.
 - x runs west to east, z north to south (sea is +z), y is up, metres.

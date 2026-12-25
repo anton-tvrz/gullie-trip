@@ -21,7 +21,7 @@ Plain web files, no build step. Everything the game needs is in `public/`. After
 
 Do steps 4 and 5 on each device. Unzipping it on the device is not enough: Chrome will not run the game from local files. Progress is saved on each device separately.
 
-After that, every push to `main` goes live. Each device picks up new files the next time you open the game online.
+After that, every push to `main` goes live. Each device picks up new files the next time you open the game online. The version number on the start screen shows which one it has.
 
 To run it without GitHub: `npx wrangler deploy` from this folder.
 To run it on your computer: `npx wrangler dev`, then open the address it prints.
