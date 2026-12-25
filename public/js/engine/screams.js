@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { LOOT } from './loot.js';
 
-const V = THREE.Vector3, rnd = (a, b) => a + Math.random() * (b - a), some = (n, one, many) => n === 1 ? one : many(n), GADGET = ['phone', 'selfie', 'camera', 'headphones'];
+const V = THREE.Vector3, rnd = (a, b) => a + Math.random() * (b - a), some = (n, one, many) => n === 1 ? one : many(n), GADGET = ['phone', 'mobile', 'selfie', 'camera', 'headphones'];
 const throwUp = (k = 1) => new V(rnd(-2.4, 2.4) * k, rnd(6, 10) * k, rnd(-2.4, 2.4) * k);
 
 export const SCREAMS = [

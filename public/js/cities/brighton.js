@@ -25,6 +25,9 @@ export function groundY(x, z) {
 
 const onion = (r, h) => [[r * .7, 0], [r * .95, h * .12], [r, h * .27], [r * .9, h * .44], [r * .58, h * .62], [r * .24, h * .78], [r * .08, h * .92], [0, h]];
 
+// Lanes for paddle boarders, past the end of the groynes and clear of both piers
+const water = [-1080, -1000, -920, -840, -640, -560, -480, -400, -220, -150, -80, 30, 100, 180, 260, 340].map((x, i) => { const z = 66 + Math.max(shore(x), shore(x + 55)) + (i % 3) * 3; return [[x, z, x + 55, z, 1, .13], 2, 'sup']; });
+
 /* ---------- Landmarks ---------- */
 const landmarks = [
   {
@@ -522,6 +525,6 @@ export default {
     flats: ['#f3e8d0', '#c98468', '#fbf4e2', '#d9a583', '#e9d9bd'],
     modern: ['#c9c6bd', '#b9bab6', '#d8d2c4']
   },
-  rooms: houseRooms, doors: houseDoors, regulars: housePaths.map(p => [p, 4]), // places with an inside, and people who are always there
+  rooms: houseRooms, doors: houseDoors, regulars: [...housePaths.map(p => [p, 4]), ...water], // places with an inside, and people who are always there
   roads, blocks, squares, paths, traffic, landmarks, missions, scenery
 };

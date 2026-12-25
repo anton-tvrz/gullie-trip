@@ -3,7 +3,7 @@
 // Every mission has: id (never rename, saves use it), rank 1 to 5, name, say (the instruction) and pay in pounds.
 // Then one of these:
 //   on: 'nick' | 'splat' | 'knock' | 'sea' | 'scream' | 'deliver' | 'eat' | 'ridden' | 'bump'   with n (how many) and optional
-//       kind, cop, brolly, hawk, min, full   to be choosy about what counts
+//       kind, among: [kinds], cop, brolly, hawk, min, full   to be choosy about what counts
 //   places: [...] or n + anywhere: true      one at each of several sights (on: may also be 'perch' or 'top')
 //   each: 'ride' | 'voice' + n               n different ones of something
 //   run: [[x, y, z], ...] + time             fly through lifebelts in order (size: smaller belts for tight spaces)
@@ -54,6 +54,8 @@ export default [
     cast: [{ x: -228, z: 21.5, yaw: 3.1, kind: 'selfie', shirt: '#c9b6f2', legs: '#fbf4e2', hair: '#f07ab0' }]
   },
 
+  { id: 'creek', rank: 2, since: 4, name: 'Up the creek', say: 'Nick 2 paddles from the paddle boarders, just off the beach.', on: 'nick', kind: 'paddle', n: 2, pay: 60, at: [-140, 3, 66] },
+  { id: 'pram', rank: 2, since: 4, name: 'Like taking candy', say: 'Nick 3 things out of prams. Leave the baby.', on: 'nick', among: ['dummy', 'bear', 'bottle'], n: 3, pay: 60 },
   { id: 'range', rank: 2, since: 3, name: 'Vocal range', say: 'Get a reaction with 5 different screams. Hold Scream to choose one.', on: 'scream', each: 'voice', n: 5, pay: 60 },
   { id: 'loop', rank: 2, since: 3, name: 'Loop the loop', say: 'Stay on the Turbo Coaster for a whole lap, upside down bit included.', ride: 'turbo', secs: 33, pay: 70 },
 
@@ -63,7 +65,7 @@ export default [
     cast: [{ x: -178, z: -18.8, y: 25.4, yaw: 0, kind: 'fryup', wear: 'robe', shirt: '#fffaf0', legs: '#e9b48c' }]
   },
   { id: 'brolly', rank: 3, name: 'Under cover', say: 'Nick 2 things off people with umbrellas. Scream first, or land and stroll up.', on: 'nick', brolly: true, n: 2, pay: 80 },
-  { id: 'plank', rank: 3, name: 'Walk the plank', say: 'Knock 2 people into the sea. The side of the pier\'s good for it.', on: 'sea', n: 2, pay: 90, at: [6.6, 8, 90] },
+  { id: 'plank', rank: 3, name: 'Walk the plank', say: 'Knock 2 people off the pier into the sea. Paddle boarders don\'t count.', on: 'sea', n: 2, pay: 90, at: [6.6, 8, 90] },
   { id: 'bus', rank: 3, name: 'Top deck', say: 'Stay on the roof of a moving bus for 15 seconds.', ride: 'bus', secs: 15, pay: 90 },
   {
     id: 'domes', rank: 3, name: 'Dome run', say: 'Weave through the Pavilion\'s domes and finish over the biggest.', pay: 100, time: 24,
@@ -75,6 +77,7 @@ export default [
     cast: [[-851.5, 11.8, 1.57], [-851.5, 16.2, 1.57], [-840.5, 11.8, -1.57], [-840.5, 16.2, -1.57]].map(([x, z, yaw], i) => ({ x, z, y: 1.8, yaw, kind: 'bat', wear: 'sport', shirt: i < 2 ? '#fffaf0' : '#efb23c' }))
   },
 
+  { id: 'call', rank: 3, since: 4, name: 'You\'re breaking up', say: 'Nick 3 phones off people who are still talking on them.', on: 'nick', kind: 'mobile', n: 3, pay: 80 },
   { id: 'dodgem', rank: 3, since: 3, name: 'Road rage', say: 'Land on a dodgem, drive it, and hit 10 others.', on: 'bump', n: 10, pay: 90, at: [-5.8, 9, 192.5] },
   {
     id: 'house', rank: 3, since: 3, name: 'Breaking and exiting', say: 'In one side of the Upside Down House and out of the other. Then back in by the front window.', pay: 100, time: 32, size: .62,

@@ -1,6 +1,6 @@
 # Gull Trip
 
-You are a Brighton seagull. Nick things, take them to nests, claim all 21 landmarks from Brighton Marina to Hove Lagoon. There are 37 missions in five ranks, 18 working rides on the Palace Pier, eight different screams, an Upside Down House you can fly into, and Rampion wind farm turning on the horizon.
+You are a Brighton seagull. Nick things, take them to nests, claim all 21 landmarks from Brighton Marina to Hove Lagoon. There are 40 missions in five ranks, 18 working rides on the Palace Pier, eight different screams, an Upside Down House you can fly into, and Rampion wind farm turning on the horizon.
 
 Plain web files, no build step. Everything the game needs is in `public/`. After the first visit it runs with no internet.
 
@@ -61,6 +61,15 @@ On the installed version, Gull & settings also has "Scream with your own voice" 
 
 To add one, copy a block in `public/js/engine/screams.js`: a sound and what it does.
 
+## Who to rob
+
+Most people carry something. Some are busier than others:
+
+- **Paddle boarders**, just off the beach. Take the paddle
+- **Prams.** Take the dummy, the teddy or the milk. The baby stays, and lets everyone know
+- **People on the phone**, mid-call
+- **People eating ice cream** or candy floss
+
 ## On the pier
 
 Gallopers, Air Race, Fantasia, Dragon Fly, Cup 'n' Saucer, Helter Skelter, i220, Galaxia, Air Balloons, Horror Hotel, Sky Surge, Pirate Boat, Dodgems, Twister, Turbo Coaster, Wild River, Waltzer, Crazy Mouse.
@@ -72,8 +81,8 @@ Finish any four in a rank to open the next. Finish them all to win that rank's h
 | Rank | Missions |
 |---|---|
 | Fledgling | Chip tax, Bombs away, Floor show, Primal scream, Pier pressure, Something borrowed, All the fun |
-| Menace | Wig out, Greedy, Fare dodger, Hove actually, Hen don't, Room with a view, Going viral, Vocal range, Loop the loop |
-| Local nuisance | Room service, Under cover, Walk the plank, Top deck, Dome run, The full Hove, Unforced error, Road rage, Breaking and exiting |
+| Menace | Wig out, Greedy, Fare dodger, Hove actually, Hen don't, Room with a view, Going viral, Up the creek, Like taking candy, Vocal range, Loop the loop |
+| Local nuisance | Room service, Under cover, Walk the plank, Top deck, Dome run, The full Hove, Unforced error, You're breaking up, Road rage, Breaking and exiting |
 | Most wanted | Contempt of council, Chain of office, Hawkward, Rush hour, Corkscrew, Evensong |
 | Legend | End to end, Splat bingo, Magpie, Property ladder, Lie low, The long flight |
 

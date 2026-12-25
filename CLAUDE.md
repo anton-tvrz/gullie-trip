@@ -30,6 +30,10 @@ Seat options: `chase` (camera follows the direction of travel), `steer` (the sti
 
 `m.turnOver(x, y, z, fn)` draws whatever fn draws the wrong way up. `city.rooms` lists places with an inside; `flip: true` rolls the camera over while the gull is in there and swaps left and right so the thumb still matches the screen. `city.doors` lists openings the game helps you line up with.
 
+## People with a job to do
+
+`people.equip(o, role)` sets up `pram`, `sup` (paddle boarder), `call` or `lick` (ice cream). The first two get a `prop` that `haul` moves with them. Paddle boarders come from `regulars` with a role as the third entry; the rest are picked at random in `spawn`.
+
 ## Missions
 
 Each mission is plain data. The comment at the top of `brighton-missions.js` lists every option. The game reports what happens with `jobs.emit(type, details)` in `main.js`, so a new kind of mission usually needs a new `emit` and nothing else. People needed for a mission go in `cast`; costumes are in `WARDROBE` in `people.js`.

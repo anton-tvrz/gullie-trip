@@ -53,6 +53,7 @@ export class Missions {
     const c = this.cur; if (type === 'nick' && c?.cast && e.kind === c.kind) { if (c.alarm) this.heat(c.alarm); for (const o of this.mine || []) if (o.alive && !o.rag) { o.state = 'cross'; o.timer = 5; o.fist = 1; } if (c.alarm > 1) this.toast('The minders are after you!', true); }
     for (const m of this.live()) {
       if (!m.on || !(Array.isArray(m.on) ? m.on.includes(type) : m.on === type)) continue;
+      if (m.among && !m.among.includes(e.kind)) continue;
       if (m.kind && !(e.kinds ? e.kinds.includes(m.kind) : e.kind === m.kind)) continue;
       if ((m.cop && !e.cop) || (m.brolly && !e.brolly) || (m.hawk && !e.hawk) || (m.full && !e.full) || (m.min && !(e.n >= m.min))) continue;
       if (m.rush && !(this.busy && this.cur === m)) continue;
@@ -84,7 +85,7 @@ export class Missions {
       else if (m.total) { const n = m.total === 'nests' ? this.claimed() : Object.keys(this.save.treasure).length; this.st(m).n = Math.min(n, m.n); if (n >= m.n) this.finish(m); }
     }
     const m = this.cur; this.spotOn = false; this.post.visible = false; if (!m) return this.stop();
-    this.people.want = m.on === 'nick' && m.kind && !m.cast ? m.kind : null;
+    this.people.want = m.on === 'nick' && !m.cast ? m.kind || m.among?.[0] || null : null;
     if (m.brolly) { this.people.wary = Math.max(this.people.wary, .42); if (this.people.list.filter(o => o.alive && o.brolly).length < 7) { const o = this.people.list[Math.floor(Math.random() * this.people.list.length)]; if (o.alive && o.kind && !o.cop && !o.tag && !o.rag && !LOOT[o.kind].head && o.pos.distanceTo(p) > 14) o.brolly = true; } }
     if (m.cast) this.casting(m, dt); if (m.run) this.running(m, dt); else if (m.rush) this.rushing(m, dt); else { this.belt.visible = this.belt2.visible = false; this.aimSpot(m); }
     if (this.spotOn && !m.run && !m.rush) { this.post.visible = true; this.post.position.copy(this.spot); this.post.position.y += 1.6; }

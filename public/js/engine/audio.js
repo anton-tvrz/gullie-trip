@@ -32,6 +32,8 @@ export class Sound {
     else this.oi(.9 + Math.random() * .7, when, v * 1.4);
   }
   laugh(when = 0, v = .3) { if (!this.a) return; const f = 170 + Math.random() * 190, t = this.throat([[740, 4, 1], [1250, 5, .8], [2600, 6, .35]], 1.4); for (let i = 0; i < 6; i++) this.note('sawtooth', [[0, f * (1.5 - i * .07)], [.09, f * (1.15 - i * .07)]], v * (1 - i * .1), .1, { at: .012, rel: .05, when: when + i * .155, dest: t }); }
+  // A baby that has just been robbed
+  wail(v = .4) { if (!this.a) return; const f = 430 + Math.random() * 60, t = this.throat([[1050, 4, 1], [1650, 5, .8], [3400, 6, .5]], 1.3); for (let i = 0; i < 4; i++) this.note('sawtooth', [[0, f * .9], [.12, f * 1.35], [.5, f * 1.2], [.72, f * .85]], v * (1 - i * .15) * .6, .74, { at: .05, rel: .2, when: .15 + i * .92, vib: [7, .05], dest: t }); }
   whee(v = .4) { if (!this.a) return; for (let i = 0; i < 4; i++) { const f = 480 + Math.random() * 420, d = .9 + Math.random() * .6; this.note('sawtooth', [[0, f], [.22, f * 1.42], [d, f * .82]], v * .32, d, { at: .05, rel: .35, when: Math.random() * .28, vib: [6.5 + Math.random() * 2, .035], dest: this.throat([[880, 4, 1], [1500, 5, .7], [2900, 6, .6]], 1.3) }); } }
   boo(v = .3) { this.note('sine', [[0, 290], [.5, 560], [1.1, 420], [1.8, 230]], v, 1.8, { at: .15, rel: .6, vib: [5.2, .05] }); this.note('triangle', [[0, 145], [.5, 280], [1.8, 115]], v * .5, 1.8, { at: .2, rel: .6, vib: [5.2, .05] }); }
   flap() { this.hiss('bandpass', 380, 170, .3, .16, .7); }
