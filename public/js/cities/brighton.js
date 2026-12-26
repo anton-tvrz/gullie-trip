@@ -119,6 +119,12 @@ const landmarks = [
     }
   },
   {
+    id: 'rampion', name: 'Rampion', x: -680, z: 1040, r: 70, view: [30, 34, -46],
+    quip: '116 fans, and still no breeze on the beach.',
+    nest: [-685, 24.1, 1040], treasure: { model: 'compass', name: 'Lost ship\'s compass', at: [-690, 25.4, 1046] },
+    build() { } // the platform itself is drawn with the wind farm, in world.js
+  },
+  {
     id: 'westpier', name: 'West Pier ruins', x: -285, z: 108, r: 34,
     quip: 'Fell in the sea. Still the best perch in town.',
     nest: [-285, 13.1, 108], treasure: { model: 'penny', name: 'Giant pier penny', at: [-285, 4.2, 108] },
@@ -525,6 +531,15 @@ function scenery(m, ctx) {
 export default {
   id: 'brighton', name: 'Brighton & Hove', groundY, shore, seaEnd: SEA_END, extent: [-1210, 720],
   beach: [[-1210, -745, WIDE.by], ...[0, 1, 2, 3, 4, 5].map(i => [-745 + i * 5, -740 + i * 5, shore(-742.5 + i * 5)]), [-715, SEA_END, 0]], widen: WIDE, banks: [[-1210, BANK, 7, G - 1.7]],
+  fleet: [ // kind, middle of its loop, half the loop's width and depth, colour, direction. Kept clear of both piers
+    ['yacht', -950, 210, 60, 28, '#f07a97'], ['yacht', -640, 230, 60, 28, '#3f8fc0', -1], ['yacht', -430, 250, 60, 26, '#59b0a4'], ['yacht', 205, 232, 60, 26, '#efb23c', -1], ['yacht', 390, 200, 60, 28, '#e2574c'], ['yacht', -300, 520, 90, 40, '#efb23c'],
+    ['fishing', -780, 160, 50, 18, '#3f8fc0'], ['fishing', -160, 224, 58, 11, '#59b0a4', -1], ['fishing', 330, 128, 60, 12, '#c8324f'], ['fishing', -600, 1004, 66, 14, '#efb23c'],
+    ['rib', -520, 150, 92, 26, '#f2793c'], ['rib', -180, 176, 72, 24, '#efb23c', -1], ['rib', 200, 158, 100, 24, '#e2574c'], ['steamer', 0, 312, 290, 40, '#c8324f'], ['swan', -92, 112, 22, 8, '#f07a97'], ['swan', 92, 108, 20, 7, '#3f8fc0', -1]
+  ],
+  winds: [ // streams of air: points along each one, its radius and speed. Out to Rampion and back, and along the front both ways
+    { r: 24, speed: 46, pts: [[-120, 30, 90], [-235, 34, 290], [-420, 38, 600], [-570, 36, 850], [-660, 32, 1000]] }, { r: 24, speed: 46, pts: [[-700, 36, 1000], [-590, 40, 800], [-430, 40, 520], [-290, 36, 280], [-190, 32, 100]] },
+    { r: 14, speed: 34, pts: [[430, 34, 62], [100, 36, 58], [-420, 36, 62], [-1000, 34, 96]] }, { r: 14, speed: 34, pts: [[-1000, 36, 124], [-420, 38, 92], [100, 38, 88], [430, 36, 92]] }
+  ],
   windfarm: { x0: -1500, x1: 60, z0: 1080, z1: 1640, n: 116 },
   map: {
     box: [-1150, -410, 700, 230],

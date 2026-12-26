@@ -74,6 +74,8 @@ export class Gull {
       if (this.diving && this.vel.y < -2) { // pull out just above the ground and skim along it
         const h = this.phys.cast(this.pos, { x: 0, y: -1, z: 0 }, 6), gap = h ? h.timeOfImpact : this.city.groundY(this.pos.x, this.pos.z) < 0 ? this.pos.y : 99; if (gap < .9 - this.vel.y * .11) this.vel.y = damp(this.vel.y, (1 - gap) * 5, 22, dt);
       }
+      // A stream of wind: hurry along it, and drift to its middle unless steering says otherwise
+      const s = this.wind && !this.busy && !this.diving && !this.stun ? this.wind.find(this.pos, this.yaw) : null; this.blown = damp(this.blown || 0, s ? 1 : 0, 3, dt); if (s) { const D = this.wind.dir, M = this.wind.mid, ease = 1 - Math.min(1, Math.abs(sx)) * .85; this.speed = damp(this.speed, s.speed || 42, 1.5, dt); this.yaw += wrap(Math.atan2(M.x + D.x * 26 - this.pos.x, M.z + D.z * 26 - this.pos.z) - this.yaw) * Math.min(1, dt * 1.8 * ease); if (!flap) this.vel.y = damp(this.vel.y, D.y * this.speed + THREE.MathUtils.clamp((M.y - this.pos.y) * .9, -7, 7), 3, dt); }
       if (this.stun) this.vel.y -= dt * 14;
       const vy = this.vel.y; this.forward(this.vel).multiplyScalar(this.speed); this.vel.y = vy;
     }
@@ -82,7 +84,7 @@ export class Gull {
     if (this.edge) { const want = Math.atan2((b.x0 + b.x1) / 2 - this.pos.x, -60 - this.pos.z); this.yaw += wrap(want - this.yaw) * Math.min(1, dt * 3.4); }
     if (this.pos.y > 150) this.vel.y = Math.min(this.vel.y, -1);
     // Ride on whatever is underfoot
-    const ride = new V(); if (this.mode !== 'fly' && this.on) ride.copy(this.on.delta);
+    const ride = new V(); if (this.mode !== 'fly' && this.on) { ride.copy(this.on.delta); const w = this.on.turn; if (w) { const o = this.on.obj.position, x = this.pos.x - o.x + this.on.delta.x, z = this.pos.z - o.z + this.on.delta.z, c = Math.cos(w), s = Math.sin(w); ride.x += x * c + z * s - x; ride.z += z * c - x * s - z; this.yaw += w; } } // and turn with it
     const want = { x: this.vel.x * dt, y: this.vel.y * dt, z: this.vel.z * dt };
     this.ctl.computeColliderMovement(this.col, want, undefined, Q_STATIC); const mv = this.ctl.computedMovement(); let ground = this.ctl.computedGrounded();
     if (this.mode === 'stand' && this.on) { // stick to moving things; the engine sometimes adds their speed as well, so cap it
@@ -103,13 +105,13 @@ export class Gull {
     if (this.pos.y < .42 && this.city.groundY(this.pos.x, this.pos.z) < 0) { if (this.mode === 'fly') { this.splashed = Math.max(1, -this.vel.y); this.mode = 'float'; this.speed *= .3; this.vel.y = 0; } this.pos.y = .42 + Math.sin(this.t * 1.8) * .07; } else if (this.mode === 'float' && this.city.groundY(this.pos.x, this.pos.z) >= -.1) this.mode = 'stand';
     this.body.setNextKinematicTranslation(this.pos);
     if (this.mode !== 'fly') { const h = this.phys.cast(this.pos, { x: 0, y: -1, z: 0 }, 1.2); this.on = null; if (h) { const o = this.phys.owners.get(h.collider.handle); if (o !== undefined) this.on = this.world.movers.find(v => v.body && v.body.handle === o) || null; } } else this.on = null;
-    if ((!flap || this.mode === 'fly' && this.vel.y < 4) && !this.stun && !this.hopT && !this.busy && !this.homing && !this.diving && this.mode !== 'float') this.board();
+    if ((!flap || this.mode === 'fly' && this.vel.y < 4) && !this.stun && !this.hopT && !this.busy && !this.homing && !this.diving) this.board();
     this.animate(dt, flap, sx, sy);
   }
 
   /* ---------- Fairground rides: land on a seat, hold tight, flap to leave ---------- */
   board() {
-    const p = this.pos, fly = this.mode === 'fly'; let best = null, bd = 9; for (const r of this.world.rides) if (r.mesh.visible && Math.hypot(r.x - p.x, r.z - p.z) < r.r + 4) for (const s of r.seats) { const d = tmp.copy(s.p).applyMatrix4(s.bone.matrixWorld).distanceTo(p); if (d > bd || p.y < tmp.y - 1.8) continue; const to = d < 1.1 ? 1 : ((tmp.x - p.x) * Math.sin(this.yaw) + (tmp.z - p.z) * Math.cos(this.yaw)) / d; if (d < (fly ? (to > 0 ? 3.9 : 2) : this.speed > 1 && to > .6 ? 2.3 : 1.1)) { best = s; bd = d; } } // a generous catch: rides move, and thumbs are clumsy
+    const p = this.pos, fly = this.mode === 'fly' || this.mode === 'float'; let best = null, bd = 9; for (const r of this.world.perches) if (r.mesh.visible && Math.hypot(r.x - p.x, r.z - p.z) < r.r + 4) for (const s of r.seats) { const d = tmp.copy(s.p).applyMatrix4(s.bone.matrixWorld).distanceTo(p); if (d > bd || p.y < tmp.y - 1.8) continue; const to = d < 1.1 ? 1 : ((tmp.x - p.x) * Math.sin(this.yaw) + (tmp.z - p.z) * Math.cos(this.yaw)) / d; if (d < (s.easy || 0) || d < (fly ? (to > 0 ? 3.9 : 2) : this.speed > 1 && to > .6 ? 2.3 : 1.1)) { best = s; bd = d; } } // a generous catch: rides move, and thumbs are clumsy
     if (!best) return; this.seat = best; this.boarded = best; this.mode = 'ride'; this.held = true; this.on = null; this.hop = 1; this.twist = 0; this.chase = null; this.from.copy(p); this.rv.copy(this.vel); this.bank = this.pitch = 0; this.diving = false;
     const c = best.ride.cam?.yaw, e = best.bone.matrixWorld.elements; this.film = c === 'seat' ? Math.atan2(e[8], e[10]) + best.yaw : typeof c === 'number' ? c : null;
   }

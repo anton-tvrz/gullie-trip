@@ -5,7 +5,7 @@ Browser game for one phone: a Pixel 10, Chrome, installed to the home screen, of
 ## Layout
 
 - `public/js/main.js`: rules, controls, camera, HUD, map, saving
-- `public/js/engine/`: reusable parts. `mesher` (draws low-poly shapes), `world` (houses, sea, sky, traffic, textures), `physics` (Rapier), `gull` (look and flight), `people` (crowd, patrol, ragdolls), `loot`, `effects`, `audio`, `rides` (fairground rides, tracks, seats), `screams` (what each scream sounds like and does)
+- `public/js/engine/`: reusable parts. `mesher` (draws low-poly shapes), `world` (houses, sea, sky, traffic, textures), `physics` (Rapier), `gull` (look and flight), `people` (crowd, patrol, ragdolls), `loot`, `effects`, `audio`, `sea` (boats, surfing, wind streams), `rides` (fairground rides, tracks, seats), `screams` (what each scream sounds like and does)
 - `public/js/engine/missions.js`: runs the missions. It knows nothing about Brighton
 - `public/js/cities/`: one file per city, listed in `index.js`, plus that city's missions (`brighton-missions.js`). Brighton also has `brighton-pier.js` (the pier and its rides) and `brighton-house.js` (the Upside Down House)
 - `public/sw.js`: offline copy. **A new file must be added to `FILES` here.** Change `CACHE` when anything in `vendor`, `fonts` or `icons` changes.
@@ -13,7 +13,7 @@ Browser game for one phone: a Pixel 10, Chrome, installed to the home screen, of
 ## What is planned (agreed with Anton, 26 December 2026)
 
 1. Done in 1.6: walk-on i360, easier ride landings, a pull towards nests.
-2. Sea: better boats of several kinds with people on them, surfing on a stolen paddle board, a nest at Rampion, wind currents to get there faster.
+2. Done in 1.7: five kinds of boat with people on them, surfing on a stolen paddle board, a nest at Rampion, wind streams to get there faster.
 3. Town: open-top hop-on hop-off tour buses with tourists to rob on the top deck, a starling flock over the pier that you can fly in, more people on the streets and beaches.
 4. Survival mode, chosen on the start screen: people throw things, hits cost life points, food restores them. Out of life means losing what you carry, then waking at home or where you fell (Anton is happy with either). Devil's Dyke: paragliders and rising air, about a minute's flight away.
 
@@ -37,6 +37,13 @@ Later: make it run well on old tablets, when the code is reworked for different 
 
 Seat options: `chase` (camera follows the direction of travel), `steer` (the stick works the ride), `spin` (the stick spins this car). `cam.yaw: 'in'` films from outside looking at the middle.
 
+## Sea
+
+- `city.fleet` lists the boats. Each kind in `KINDS` (`sea.js`) has its shape, solid parts, speed and crew spots. Crew are ordinary people with role `crew` who stand on a moving boat; a robbed spot refills after 25 seconds.
+- Knock a paddle boarder in and `Surf` adopts the loose board. It works like a fairground ride with the id `surf`, but does not count towards the rides. The wave builds, carries the gull along the shore and ends at the beach.
+- `city.winds` lists the wind streams: points, radius, speed. A gull only catches one that blows roughly the way it is facing, and where two overlap the one it points along wins. Keep them at 30 to 40 m, where people actually fly.
+- `world.perches` is everything the gull can land on and ride: fairground rides plus loose boards.
+
 ## Upside down
 
 `m.turnOver(x, y, z, fn)` draws whatever fn draws the wrong way up. `city.rooms` lists places with an inside; `flip: true` rolls the camera over while the gull is in there and swaps left and right so the thumb still matches the screen. `city.doors` lists openings the game helps you line up with; a sixth entry can be a function that says whether the door is open. The i360 pod is a mover with a hollow `solid: { parts }`, and its `tick` runs the doors and the lift.
@@ -55,7 +62,7 @@ After changing lifebelts or clocks, fly the run. The current limits are 1.3 to 2
 
 ## Adding a city
 
-Copy `brighton.js`. It exports `groundY`, `rooms`, `doors`, `regulars` (paths that always have people on them), `shore`, `extent`, `beach`, `banks`, `widen`, `windfarm` (leave out if there is none), `map`, `bounds`, `spawn`, `roads`, `blocks`, `squares`, `paths`, `traffic`, `landmarks` and `scenery`. Each landmark has a nest, a treasure, a one-line joke and a `build` function. The engine expects the sea to the south (+z). Then add a city picker to the title screen.
+Copy `brighton.js`. It exports `groundY`, `rooms`, `doors`, `regulars` (paths that always have people on them), `shore`, `extent`, `beach`, `banks`, `widen`, `windfarm` (leave out if there is none), `fleet`, `winds`, `map`, `bounds`, `spawn`, `roads`, `blocks`, `squares`, `paths`, `traffic`, `landmarks` and `scenery`. Each landmark has a nest, a treasure, a one-line joke and a `build` function. The engine expects the sea to the south (+z). Then add a city picker to the title screen.
 
 ## Testing
 

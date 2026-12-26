@@ -55,7 +55,7 @@ export class Missions {
       if (!m.on || !(Array.isArray(m.on) ? m.on.includes(type) : m.on === type)) continue;
       if (m.among && !m.among.includes(e.kind)) continue;
       if (m.kind && !(e.kinds ? e.kinds.includes(m.kind) : e.kind === m.kind)) continue;
-      if ((m.cop && !e.cop) || (m.brolly && !e.brolly) || (m.hawk && !e.hawk) || (m.full && !e.full) || (m.min && !(e.n >= m.min))) continue;
+      if ((m.cop && !e.cop) || (m.brolly && !e.brolly) || (m.hawk && !e.hawk) || (m.boat && !e.boat) || (m.full && !e.full) || (m.min && !(e.n >= m.min))) continue;
       if (m.rush && !(this.busy && this.cur === m)) continue;
       const s = this.st(m);
       if (m.places || m.anywhere || m.each) { const at = m.each ? e[m.each] : e.place; if (!at || (m.places && !m.places.includes(at))) continue; s.set ||= []; if (s.set.includes(at)) continue; s.set.push(at); s.n = s.set.length; } else s.n++;

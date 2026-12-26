@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { shape } from './mesher.js';
 import { LOOT, PRAM, randomKind } from './loot.js';
+import { swell } from './sea.js';
 import { GROUP } from './physics.js';
 
 const MAX = 46, V = THREE.Vector3, Q = THREE.Quaternion, M = new THREE.Matrix4(), ONE = new V(1, 1, 1), E = new THREE.Euler(), v1 = new V(), v2 = new V(), q1 = new Q(), q2 = new Q(), qy = new Q(), UP = new V(0, 1, 0), va = new V(), vb = new V(), vc = new V(), vd = new V(), ve = new V();
@@ -20,9 +21,6 @@ const WARDROBE = {
 };
 // Too busy laughing, frozen or headbanging to mind being robbed
 export const EASY = new Set(['laugh', 'freeze', 'mosh']);
-// How high the sea is at a spot. The same sums as the sea's vertex shader in world.js, on the same 15.7 m grid, so boards sit on it.
-const wave = (x, z, t) => { const k = THREE.MathUtils.smoothstep(z, 30, 110); return (Math.sin(x * .07 + t * .8) * .3 + Math.sin(z * .11 - t * 1.1) * .35 + Math.sin((x + z) * .19 + t * 1.5) * .12) * (.25 + k * .75) - .05; };
-const swell = (x, z, t, at) => { const S = 2200 / 140, X = at.x - 1100, Z = at.z - 1, i = Math.floor((x - X) / S), j = Math.floor((z - Z) / S), u = (x - X) / S - i, v = (z - Z) / S - j, h = (a, b) => wave(a * S + X, b * S + Z, t); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; };
 // Things people push or stand on. +z is forwards.
 const wheel = (g, x, y, z, r) => { for (let i = 0; i < 9; i++) { const a = i * .698, b = a + .698; g.beam([x, y + Math.cos(a) * r, z + Math.sin(a) * r], [x, y + Math.cos(b) * r, z + Math.sin(b) * r], .05, '#2a2f36'); } g.beam([x, y - r, z], [x, y + r, z], .02, '#cfd8da'); g.beam([x, y, z - r], [x, y, z + r], .02, '#cfd8da'); };
 const pram = col => g => { // the hood is at the far end, so the baby looks back at whoever is pushing
@@ -75,6 +73,11 @@ export class People {
     if (role === 'sup') { const w = (this.lane = -(this.lane || 1)) * rnd(1.3, 4); o.pos.x -= o.dz * (w - o.off); o.pos.z += o.dx * (w - o.off); o.off = w; o.speed = rnd(.8, 1.4); o.wide = Math.min(o.wide, 1.05); } if (role === 'pram') o.speed = rnd(.8, 1.2);
     const k = Math.floor(Math.random() * 4), P = PROPS[role]; if (P) { o.prop = new THREE.Mesh((this.shapes ||= {})[role + k] ||= shape(P[k]), this.torso.material); o.prop.castShadow = true; this.scene.add(o.prop); o.propYaw = o.yaw; this.haul(o, 1, 0, true); }
   }
+  // Someone standing on a boat (or anything else in world.movers with a `crew`). They go where it goes.
+  crewUp(b, k, spot, g) {
+    const o = this.slot(g); if (!o) return; const p = b.obj.position; this.fill(o, [p.x, p.z, p.x + .01, p.z, 1, 1], p.x, p.z); Object.assign(o, { deck: { b, k, spot }, role: 'crew', state: 'stand', timer: 1e9, off: 0, brolly: false }); const kinds = spot[5]; if (kinds) this.give(o, pick(kinds)); else if (Math.random() < .85) this.give(o, randomKind()); this.paint(o, spot[4]); o.yaw = b.yaw + spot[3]; this.onDeck(o, 0, false);
+  }
+  onDeck(o, dt, near) { const { b, spot } = o.deck, q = b.obj; o.pos.set(spot[0], spot[1], spot[2]).applyQuaternion(q.quaternion).add(q.position); if (o.state === 'stand') { const e = b.yaw + spot[3] - o.yaw; if (!near || !o.kind) o.yaw += Math.atan2(Math.sin(e), Math.cos(e)) * Math.min(1, dt * 3); else o.yaw += b.turn; } }
   // The pram or board goes where they go, unless they have let go of it.
   haul(o, dt, t, snap) {
     const p = o.prop.position, f = o.role === 'pram' ? 1.1 * o.size : 0; if (!snap && (o.rag || o.state === 'up' || o.role === 'pram' && o.state === 'cross')) { if (o.role === 'sup') p.y = swell(p.x, p.z, t, this.sea) + o.path[5]; return; }
@@ -84,7 +87,7 @@ export class People {
   // Put a fresh person on a path, starting near x, z.
   fill(o, p, x, z) {
     this.retire(o); const len = Math.hypot(p[2] - p[0], p[3] - p[1]) || 1;
-    Object.assign(o, { alive: true, path: p, len, dx: (p[2] - p[0]) / len, dz: (p[3] - p[1]) / len, dir: Math.random() > .5 ? 1 : -1, off: rnd(-1.1, 1.1) * (p[5] === undefined ? 1 : .78), state: 'walk', timer: rnd(2, 14), speed: rnd(.9, 1.7), phase: rnd(0, 6), cool: 0, splatted: 0, under: 0, goal: null, item: null, kind: null, hold: 0, cop: false, bald: false, brolly: false, fist: 0, startled: 0, size: rnd(.92, 1.1), wide: rnd(.92, 1.25), swim: 0, tag: null, home: null, role: null, cry: 0, bent: false });
+    Object.assign(o, { alive: true, path: p, len, dx: (p[2] - p[0]) / len, dz: (p[3] - p[1]) / len, dir: Math.random() > .5 ? 1 : -1, off: rnd(-1.1, 1.1) * (p[5] === undefined ? 1 : .78), state: 'walk', timer: rnd(2, 14), speed: rnd(.9, 1.7), phase: rnd(0, 6), cool: 0, splatted: 0, under: 0, goal: null, item: null, kind: null, hold: 0, cop: false, bald: false, brolly: false, fist: 0, startled: 0, size: rnd(.92, 1.1), wide: rnd(.92, 1.25), swim: 0, tag: null, home: null, role: null, cry: 0, bent: false, deck: null });
     o.pos.set(x - o.dz * o.off, 0, z + o.dx * o.off); o.along = (o.pos.x - p[0]) * o.dx + (o.pos.z - p[1]) * o.dz; o.pos.y = this.y(o); o.yaw = Math.atan2(o.dx * o.dir, o.dz * o.dir);
   }
   // Clear someone away along with everything they were holding or wearing.
@@ -126,7 +129,7 @@ export class People {
   }
 
   knock(o, dir, power) {
-    if (o.rag || !o.alive) return false; const live = this.list.filter(p => p.rag); if (live.length > 6) { live.sort((a, b) => b.ragT - a.ragT); this.clearRag(live[0]); live[0].state = 'walk'; }
+    if (o.rag || !o.alive) return false; if (o.deck) (o.deck.b.empty ||= {})[o.deck.k] = this.now + 25; const live = this.list.filter(p => p.rag); if (live.length > 6) { live.sort((a, b) => b.ragT - a.ragT); this.clearRag(live[0]); live[0].state = 'walk'; }
     if (o.kind) { const p = this.itemPos(o), k = o.kind; this.scene.remove(o.item); o.item = null; o.kind = null; if (k === 'wig') o.bald = true; o.dropped = this.loot.drop(k, p, new V(dir.x * power * .3 + rnd(-1, 1), rnd(4, 7), dir.z * power * .3 + rnd(-1, 1))); }
     const R = this.phys.R, w = this.phys.world, gr = this.phys.pack(GROUP.RAG, GROUP.STATIC), C = R.ColliderDesc, B = [];
     const shapes = [C.capsule(.14, .2), C.ball(.19), C.capsule(.2, .07), C.capsule(.2, .07), C.capsule(.28, .09), C.capsule(.28, .09)];
@@ -139,8 +142,9 @@ export class People {
   clearRag(o) { if (o.rag) { o.rag.forEach(b => this.phys.world.removeRigidBody(b)); o.rag = null; } }
 
   update(dt, t, gull, game) {
-    const g = gull.pos; let spawned = 0;
+    const g = gull.pos; let spawned = 0; this.now = t;
     if ((this.look = (this.look || 0) - dt) < 0) { this.look = .7; for (const [p, n, role] of this.city.regulars || []) { const d = Math.hypot(p[0] - g.x, p[1] - g.z); if (d < 16 || d > 110 || this.list.filter(o => o.alive && o.path === p).length >= n) continue; if (role === 'sup' && this.list.filter(o => o.alive && o.role === 'sup').length >= 6) continue; const o = this.slot(g), k = Math.random(); if (o) { this.fill(o, p, p[0] + (p[2] - p[0]) * k, p[1] + (p[3] - p[1]) * k); if (role) this.equip(o, role); else this.give(o, randomKind()); this.paint(o); } } } // places that always have somebody in them
+    if ((this.look2 = (this.look2 || 0) - dt) < 0) { this.look2 = .5; let n = this.list.filter(o => o.alive && o.deck).length; for (const b of this.boats || []) { const d = b.obj.position.distanceTo(g); if (d > 120) continue; b.crew.forEach((spot, k) => { if (n < 10 && !(b.empty?.[k] > t) && !this.list.some(o => o.alive && o.deck?.b === b && o.deck.k === k)) { n++; this.crewUp(b, k, spot, g); } }); } }
     for (const o of this.list) {
       if (!o.alive) { if (spawned < 2) { spawned++; this.spawn(o, g, game.fresh); } continue; }
       const dx = g.x - o.pos.x, dz = g.z - o.pos.z, far = Math.hypot(dx, dz); if (far > 150 || (o.cop && !o.tag && this.heat < 1 && far > 45)) { this.retire(o); continue; }
@@ -165,7 +169,8 @@ export class People {
         o.yaw += Math.atan2(Math.sin(want - o.yaw), Math.cos(want - o.yaw)) * Math.min(1, dt * 6); if (el <= 1.2) { o.pos.x += ex * Math.min(1, dt * 4); o.pos.z += ez * Math.min(1, dt * 4); }
       }
       if (move && !(o.state === 'walk' && !o.cop)) { const nx = o.pos.x + Math.sin(o.yaw) * move * dt, nz = o.pos.z + Math.cos(o.yaw) * move * dt; if (this.free(o, nx, nz, move)) { o.pos.x = nx; o.pos.z = nz; } } else if (move) { o.pos.x += Math.sin(o.yaw) * move * dt; o.pos.z += Math.cos(o.yaw) * move * dt; }
-      o.pos.y = this.y(o); o.phase += dt * (move ? 2.6 + Math.abs(move) * 1.9 : 0) * (move < 0 ? -1 : 1); o.moving = Math.abs(move); if (o.state === 'freeze' && far < 45 && (o.spin = (o.spin || 0) - dt) < 0) { o.spin = .11; const a = t * 6; this.fx.add(v1.set(o.pos.x + Math.sin(a) * .3, o.pos.y + 2.35, o.pos.z + Math.cos(a) * .3), v2.set(0, 0, 0), '#ffffff', .75, [.7, .7, .7], 0); } if (o.role === 'sup') o.pos.y += swell(o.pos.x, o.pos.z, t, this.sea); if (o.prop) this.haul(o, dt, t); this.pose(o, t, near); this.draw(o, t);
+      if (o.deck) { move = 0; if (o.state === 'walk' || o.state === 'lure') { o.state = 'stand'; o.timer = 1e9; } this.onDeck(o, dt, near); }
+      else o.pos.y = this.y(o); o.phase += dt * (move ? 2.6 + Math.abs(move) * 1.9 : 0) * (move < 0 ? -1 : 1); o.moving = Math.abs(move); if (o.state === 'freeze' && far < 45 && (o.spin = (o.spin || 0) - dt) < 0) { o.spin = .11; const a = t * 6; this.fx.add(v1.set(o.pos.x + Math.sin(a) * .3, o.pos.y + 2.35, o.pos.z + Math.cos(a) * .3), v2.set(0, 0, 0), '#ffffff', .75, [.7, .7, .7], 0); } if (o.role === 'sup') o.pos.y += swell(o.pos.x, o.pos.z, t, this.sea); if (o.prop) this.haul(o, dt, t); this.pose(o, t, near); this.draw(o, t);
     }
     for (const m of [this.torso, this.head, this.mouth, this.hair, this.arm, this.leg, this.brolly, this.splat, this.gun, this.vest]) m.instanceMatrix.needsUpdate = true;
   }
@@ -193,7 +198,7 @@ export class People {
     const p = o.parts[0].p; o.pos.set(p.x, o.pos.y, p.z); if (wet > 2 && !o.swim) { o.swim = 1; game.splash(p, o); } this.draw(o, o.ragT * 3);
     if (p.y < -12) { this.retire(o); return; }
     if (o.swim) { if (o.ragT > 12) this.retire(o); return; }
-    if ((o.ragT > 3.2 && sp < .6) || o.ragT > 8) { this.clearRag(o); for (const q of o.parts) { q.fp.copy(q.p); q.fq.copy(q.q); } const gy = this.y(o); if (Math.abs(p.y - gy) > 2.4 || gy < .1) { this.retire(o); return; } o.pos.set(p.x, gy, p.z); o.state = 'up'; o.upT = 0; o.moving = 0; o.along = (o.pos.x - o.path[0]) * o.dx + (o.pos.z - o.path[1]) * o.dz; }
+    if ((o.ragT > 3.2 && sp < .6) || o.ragT > 8) { this.clearRag(o); for (const q of o.parts) { q.fp.copy(q.p); q.fq.copy(q.q); } const gy = this.y(o); if (o.deck) { this.retire(o); return; } if (Math.abs(p.y - gy) > 2.4 || gy < .1) { this.retire(o); return; } o.pos.set(p.x, gy, p.z); o.state = 'up'; o.upT = 0; o.moving = 0; o.along = (o.pos.x - o.path[0]) * o.dx + (o.pos.z - o.path[1]) * o.dz; }
   }
   draw(o, t) {
     const veil = this.eye && v2.set(o.pos.x, o.pos.y + 1.2, o.pos.z).distanceToSquared(this.eye) < 2.6, i = o.i, s = veil ? .0001 : o.size, P = o.parts, // whoever is right in front of the camera steps out of shot

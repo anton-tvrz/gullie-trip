@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Mesher, shade, rng, shape } from './mesher.js';
 import { Ride } from './rides.js';
+import { boats } from './sea.js';
 export { shape as shapeOf };
 
 /* ---------- Textures, all drawn in code ---------- */
@@ -135,7 +136,7 @@ export function buildWorld(city, scene, phys, mats) {
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#4b6a6e' }))); }
   bulbs.forEach((p, i) => { bm.setMatrixAt(i, M4.makeTranslation(...p)); bm.setColorAt(i, bc[i % 4]); }); scene.add(bm);
 
-  sky(scene, city, W); hills(scene, mats, city); sea(scene, city, W); windfarm(scene, city, W, phys); traffic(scene, city, W, phys, mats); boats(scene, W, mats);
+  sky(scene, city, W); hills(scene, mats, city); sea(scene, city, W); windfarm(scene, city, W, phys); traffic(scene, city, W, phys, mats); boats(scene, W, phys, mats, city.fleet || []); W.perches = [...rides]; // anything the gull can settle on: fairground rides, and loose paddle boards
 
   let look = 0; W.update = (dt, t, focus) => {
     if ((look -= dt) < 0) { look = .4; for (const me of st) { const s = me.geometry.boundingSphere; me.visible = Math.hypot(s.center.x - focus.x, s.center.z - focus.z) - s.radius < 880; } for (const v of movers) if (v.car) v.obj.visible = v.obj.position.distanceTo(focus) < 620; }
@@ -245,15 +246,6 @@ function traffic(scene, city, W, phys, mats) {
       const mv = { obj, prev: obj.position.clone(), delta: new THREE.Vector3(), car: true, big, left: len - s, honk: 0, stop: 0, tick(o, t, dt) { mv.stop = Math.max(0, mv.stop - dt); mv.honk = Math.max(0, mv.honk - dt); if (mv.stop > 0) return; s = (s + v * dt) % len; mv.left = len - s; o.position.set(x0 + dx * s, y, z0 + dz * s); } };
       mv.body = phys.kinematic(big ? { w: 2.5, h: 4.5, d: 9.6 } : { w: 1.8, h: 1.75, d: 3.9 }, obj.position, obj.quaternion); W.movers.push(mv);
     }
-  }
-}
-
-function boats(scene, W, mats) {
-  const r = rng(8), c = ['#fffaf0', '#f07a97', '#efb23c', '#59b0a4'];
-  for (let i = 0; i < 10; i++) {
-    const g = new Mesher(1e6); g.box(0, 0, 0, 1.6, .9, 5.4, '#fbf8ef'); g.cyl(0, .9, .4, .07, 8, '#fbf8ef', 4); g.quad('flat2', [0, 1.6, .2], [0, 1.8, -2.6], [0, 8.6, .3], [0, 8.6, .3], c[i % 4]); g.quad('flat2', [0, 1.6, .7], [0, 1.4, 2.6], [0, 7.6, .5], [0, 7.6, .5], c[(i + 1) % 4]);
-    const o = g.group(mats), x0 = -1000 + i * 155 + r() * 60, x = Math.abs(x0) < 90 ? x0 - 110 : x0, z = 140 + r() * 120, p = r() * 9; scene.add(o);
-    W.movers.push({ obj: o, prev: o.position.clone(), delta: new THREE.Vector3(), tick(b, t) { const a = t * .05 + p; b.position.set(x + Math.cos(a) * 26, Math.sin(t + p) * .25 - .2, z + Math.sin(a) * 18); b.rotation.set(Math.sin(t * .9 + p) * .05, -a, Math.sin(t * .7 + p) * .1); } });
   }
 }
 

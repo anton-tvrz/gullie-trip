@@ -1,6 +1,6 @@
 # Gully Raid
 
-You are a Brighton seagull. Nick things, take them to nests, claim all 21 landmarks from Brighton Marina to Hove Lagoon. There are 40 missions in five ranks, 18 working rides on the Palace Pier, eight different screams, an Upside Down House you can fly into, and Rampion wind farm turning on the horizon.
+You are a Brighton seagull. Nick things, take them to nests, claim all 22 landmarks from Brighton Marina to Hove Lagoon, and out to sea. There are 43 missions in five ranks, 18 working rides on the Palace Pier, eight different screams, an Upside Down House you can fly into, and Rampion wind farm turning on the horizon.
 
 Plain web files, no build step. Everything the game needs is in `public/`. After the first visit it runs with no internet.
 
@@ -96,7 +96,6 @@ Lifebelt runs can be flown again to beat your best time. To add a mission, copy 
 
 - [ ] Hatchling story: hatch on a roof, get fed, wing exercises, first flight. Unlocks the open city.
 - [ ] More cities. Each one is a single file in `public/js/cities/`.
-- [ ] A nest out on a Rampion turbine, for gulls who like a long flight.
 - [ ] Rival gull gang with its own nests to raid.
 - [ ] Day to night, with the pier lit up.
 
