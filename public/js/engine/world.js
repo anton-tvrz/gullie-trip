@@ -143,7 +143,7 @@ export function buildWorld(city, scene, phys, mats) {
 
   let look = 0; W.update = (dt, t, focus) => {
     W.focus = focus;
-    if ((look -= dt) < 0) { look = .4; for (const me of st) { const s = me.geometry.boundingSphere; me.visible = Math.hypot(s.center.x - focus.x, s.center.z - focus.z) - s.radius < 880; } for (const h of W.hills) { const s = h.geometry.boundingSphere; h.visible = Math.hypot(s.center.x - focus.x, s.center.z - focus.z) - s.radius < 860; } for (const v of movers) if (v.car) v.obj.visible = v.obj.position.distanceTo(focus) < 620; }
+    if ((look -= dt) < 0) { look = .4; for (const me of st) { if (me.userData.tag === 'day' && W.packed) { me.visible = false; continue; } const s = me.geometry.boundingSphere; me.visible = Math.hypot(s.center.x - focus.x, s.center.z - focus.z) - s.radius < 880; } for (const h of W.hills) { const s = h.geometry.boundingSphere; h.visible = Math.hypot(s.center.x - focus.x, s.center.z - focus.z) - s.radius < 860; } for (const v of movers) if (v.car) v.obj.visible = v.obj.position.distanceTo(focus) < 620; }
     W.farm?.(t); for (const q of rides) { const d = Math.hypot(q.x - focus.x, q.z - focus.z) - q.r; q.mesh.visible = d < 430; if (d < 430) q.update(dt, t, d); } // too small to see beyond that
     for (const v of movers) {
       v.prev.copy(v.obj.position); v.tick(v.obj, t, dt, focus, v); v.delta.copy(v.obj.position).sub(v.prev); if (v.delta.lengthSq() > 25) v.delta.set(0, 0, 0);

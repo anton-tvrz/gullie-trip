@@ -29,13 +29,15 @@ export class Mesher {
   pt(p) { const k = this.over ? -1 : 1, x = p[0] * k; return [this.tx + x * this.c + p[2] * this.s, this.ty + p[1] * k, this.tz - x * this.s + p[2] * this.c]; }
   bucket(mat, x, z) {
     if (this.only) mat = this.only; else if (this.swap) mat = this.swap[mat] || mat;
-    const k = mat + '|' + (this.pin || (this.cell > 1e5 ? 'one' : Math.floor(x / this.cell) + '|' + Math.floor(z / this.cell)));
+    const k = mat + '|' + (this.tag || '') + '|' + (this.pin || (this.cell > 1e5 ? 'one' : Math.floor(x / this.cell) + '|' + Math.floor(z / this.cell)));
     let b = this.buckets.get(k);
-    if (!b) this.buckets.set(k, b = { mat, p: [], n: [], c: [], u: [] });
+    if (!b) this.buckets.set(k, b = { mat, tag: this.tag, p: [], n: [], c: [], u: [] });
     return b;
   }
   // Indoors: the same colours, lit as if the lamps were on.
   indoors(fn) { this.swap = { flat: 'room', flat2: 'room' }; fn(this); this.swap = null; }
+  // Things that are only out by day, such as towels: kept apart so they can be hidden
+  byDay(fn) { this.tag = 'day'; fn(this); this.tag = null; return this; }
   // Keep everything fn draws in one batch per material, however many map squares it crosses.
   zone(name, fn) { const o = this.pin; this.pin = name; fn(this); this.pin = o; return this; }
   // a b c d run anticlockwise seen from the front. cols: one colour or one per corner.
@@ -167,7 +169,7 @@ export class Mesher {
       g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2));
       g.computeBoundingSphere();
-      const m = new THREE.Mesh(g, materials[b.mat]); m.userData.mat = b.mat; out.push(m);
+      const m = new THREE.Mesh(g, materials[b.mat]); m.userData.mat = b.mat; m.userData.tag = b.tag; out.push(m);
     }
     this.buckets.clear(); return out;
   }

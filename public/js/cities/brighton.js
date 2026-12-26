@@ -528,6 +528,7 @@ function scenery(m, ctx) {
   T(-310, -70, -301, -19); T(-254, -70, -245, -19); T(-300, -70.4, -256, -66); T(-475, -70, -467, -19); T(-434, -70, -426, -19);
   // Beach clutter
   const stripe = ['#e2574c', '#3f8fc0', '#efb23c', '#59b0a4', '#f07a97'];
+  m.tag = 'day'; // packed away at night
   for (let i = 0; i < 70; i++) {
     const x = -415 + r() * 385 + (r() > .75 ? 445 : 0), z = 20 + r() * 13; if (Math.abs(x + 285) < 9) continue;
     const ry = r() * .8 - .4, off = (a, b) => [x + Math.cos(ry) * a + Math.sin(ry) * b, z - Math.sin(ry) * a + Math.cos(ry) * b]; m.at(x, groundY(x, z), z, ry, () => {
@@ -536,13 +537,16 @@ function scenery(m, ctx) {
       else { m.cyl(0, 0, 0, .05, 2.6, WHITE, 4); for (let k = 0; k < 8; k++) m.at(0, 2.1, 0, k * Math.PI / 4, () => m.quad('flat2', [-.62, 0, 1.5], [.62, 0, 1.5], [0, .7, 0], [0, .7, 0], k % 2 ? WHITE : c)); m.box(1.2, 0, .3, 1, .04, 1.9, stripe[(i * 3) % 5]); bed(...off(1.2, 0), ry, TOWEL[i % 3]); }
     });
   }
+  m.tag = null;
   for (let x = -1072; x < 440; x += 84) if (Math.abs(x + 285) > 14 && Math.abs(x) > 30 && Math.abs(x + 730) > 24) m.at(x, 0, 38 + shore(x), 0, () => { m.box(0, -3, 0, 1.6, 4.2, 40, '#b9ad9c', { mat: 'grain' }); m.solid(0, -3, 0, 1.6, 4.2, 40); });
+  m.tag = 'day';
   for (let i = 0; i < 54; i++) { // Hove: fewer deckchairs, more parasols
     const x = -1095 + r() * 640, z = 21 + r() * 11 + shore(x), c = stripe[Math.floor(r() * 5)]; if (Math.abs(x + 730) < 20) continue;
     const ry = r(); bed(x + Math.cos(ry) * 1.2, z - Math.sin(ry) * 1.2, ry, TOWEL[i % 3]); m.at(x, groundY(x, z), z, ry, () => { m.cyl(0, 0, 0, .05, 2.6, WHITE, 4); for (let k = 0; k < 8; k++) m.at(0, 2.1, 0, k * Math.PI / 4, () => m.quad('flat2', [-.62, 0, 1.5], [.62, 0, 1.5], [0, .7, 0], [0, .7, 0], k % 2 ? WHITE : c)); m.box(1.2, 0, .3, 1, .04, 1.9, stripe[(i * 3) % 5]); });
   }
   // Towels, in twos and threes, wherever there is room
   { const q = rng(404); for (let i = 0, n = 0; i < 900 && n < 150; i++) { const x = -1080 + q() * 1530, z = 20 + q() * 11 + shore(x), k = 1 + Math.floor(q() * 2.6); if ([[-285, 12], [0, 16], [-730, 26]].some(([a, d]) => Math.abs(x - a) < d) || [...Array(20).keys()].some(j => Math.abs(x + 1072 - j * 84) < 5) || beds.some(b => Math.hypot(b[0] - x, b[2] - z) < 5)) continue; n++; for (let j = 0; j < k; j++) towel(m, x + j * 1.35, z + q() * .5, q() * .5 - .25, stripe[Math.floor(q() * 5)]); } }
+  m.tag = null;
   // Tour bus stops
   for (const t of tours) for (const [x, z, , sx, sz] of t.stops) m.at(x + sx * 3.1, G, z + sz * 3.1, 0, () => { m.cyl(0, 0, 0, .06, 3.1, '#cfd8da', 5); m.solidCyl(0, 0, 0, .1, 3.1); ctx.board('TOUR', 0, 2.8, 0, 1.3, .55, { fg: WHITE, bg: '#ee4f7e' }); });
   // More beach huts, and the old queen at the foot of Grand Avenue

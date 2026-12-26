@@ -85,6 +85,9 @@ Seat options: `chase` (camera follows the direction of travel), `steer` (the sti
 ## Day and night
 
 - `Day` in `night.js`. `p` is seconds into the round: 480 day, 75 dusk, 210 night, 75 dawn. `n` is how dark it is (0 to 1), `warm` how much sunset. `look()` sets every colour from `TONE`. Tracking a night mission by day winds the clock on to dusk.
+- The sun and the moon rise in the east (+x), cross over the sea to the south and set in the west: `arc` in `night.js`. The light never drops below a set height, so shadows stay sensible.
+- `m.byDay(fn)` or `m.tag = 'day'` marks scenery that is packed away at night (towels, deckchairs, parasols). Sunbathers go home at dusk. A mission with `sun: true` brings the daylight back.
+- Paddle boarders are tipped by any swoop close to the board, even with a full beak. If the beak has room and the paddle is within reach, it is nicked.
 - Lit windows come from the `facade` material's emissive map; the shader switches each pane on or off by its number, and `Mesher.walls` starts the numbering somewhere different on each wall.
 - `ctx.lamp(x, y, z, ground, width)` adds a pool of light and a glow (y null for the pool alone). They are drawn, not real lights. There are only two real extra lights, on the pier and by the gull, and they stay in the scene by day at zero: adding or removing a light rebuilds every shader.
 - A new shader or basic material needs its own night colours, or it will glow in the dark.
