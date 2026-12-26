@@ -94,6 +94,7 @@ Seat options: `chase` (camera follows the direction of travel), `steer` (the sti
 - Paddle boarders are tipped by any swoop close to the board, even with a full beak. If the beak has room and the paddle is within reach, it is nicked.
 - Lit windows come from the `facade` material's emissive map; the shader switches each pane on or off by its number, and `Mesher.walls` starts the numbering somewhere different on each wall.
 - `ctx.lamp(x, y, z, ground, width)` adds a pool of light and a glow (y null for the pool alone). They are drawn, not real lights. There are only two real extra lights, on the pier and by the gull, and they stay in the scene by day at zero: adding or removing a light rebuilds every shader.
+- The glow is sprites (`haze`, `bloom`, `flash` in `night.js`), not a bloom pass, which would draw the screen again. `wide()` caps their size on screen, and each needs its own `customProgramCacheKey` or three.js shares one cap between them all. `day.soft` turns them off when the picture quality has dropped to the bottom two levels.
 - A new shader or basic material needs its own night colours, or it will glow in the dark.
 
 ## Upside down

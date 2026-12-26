@@ -1,5 +1,5 @@
 // Gully Raid: starts everything and runs the rules of the game.
-const VERSION = '2.1.2', DATE = '26 December 2026'; // shown on the start screen. Raise it with every push.
+const VERSION = '2.2', DATE = '26 December 2026'; // shown on the start screen. Raise it with every push.
 const $ = s => document.querySelector(s), bar = p => { $('#bar i').style.width = p + '%'; };
 const fail = m => { const b = $('#start'); b.textContent = m; b.style.fontSize = '20px'; $('#bar').classList.add('done'); };
 
@@ -325,7 +325,7 @@ function run(THREE, phys, X, city) {
 
   /* ---------- Picture quality follows the phone ---------- */
   const LV = [[2, 1], [1.6, 1], [1.3, 1], [1.15, 0], [.9, 0]]; let lv = 1, slowT = 0, fastT = 0, avg = 16;
-  function size() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LV[lv][0])); renderer.setSize(w, h, false); sun.castShadow = !!LV[lv][1]; cam.aspect = w / h; cam.updateProjectionMatrix(); } addEventListener('resize', size); renderer.setClearColor('#cfe3e2', 1); size();
+  function size() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LV[lv][0])); renderer.setSize(w, h, false); sun.castShadow = !!LV[lv][1]; day.soft = lv < 3; /* no soft glow on a struggling phone */ cam.aspect = w / h; cam.updateProjectionMatrix(); } addEventListener('resize', size); renderer.setClearColor('#cfe3e2', 1); size();
   function tune(ms, dt) { avg += (ms - avg) * .05; if (avg > 21) { slowT += dt; fastT = 0; } else { slowT = Math.max(0, slowT - dt); if (avg < 12.5) fastT += dt; } if (slowT > 1.6 && lv < 4) { lv++; slowT = 0; avg = 16; size(); } else if (fastT > 12 && lv > 0 && !G.dropped) { lv--; fastT = 0; size(); } if (lv > 2) G.dropped = true; }
 
   /* ---------- Main loop ---------- */
