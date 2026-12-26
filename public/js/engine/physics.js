@@ -15,6 +15,7 @@ export async function makePhysics() {
     else { const a = s.a, q = { x: Math.sin(a / 2), y: 0, z: 0, w: Math.cos(a / 2) }, L = s.len / 2, T = 2; d = C.cuboid(s.w, T, L).setRotation(q); s.p = [s.p[0], s.p[1] - Math.sin(a) * L - Math.cos(a) * T, s.p[2] + Math.cos(a) * L - Math.sin(a) * T]; }
     world.createCollider(d.setTranslation(...s.p).setCollisionGroups(sg).setFriction(.8));
   };
+  P.trimesh = (verts, tris) => world.createCollider(RAPIER.ColliderDesc.trimesh(verts, tris).setCollisionGroups(sg).setFriction(.8));
   P.kinematic = (o, pos, quat) => {
     const b = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(pos.x, pos.y, pos.z)); if (quat) b.setRotation(quat, true);
     if (o.parts) { b.named = {}; for (const q of o.parts) { const e = q.r ? RAPIER.ColliderDesc.cylinder(q.h / 2, q.r) : RAPIER.ColliderDesc.cuboid(q.w / 2, q.h / 2, q.d / 2).setRotation(yq(q.ry || 0)), c = world.createCollider(e.setTranslation(q.x || 0, q.y + q.h / 2, q.z || 0).setCollisionGroups(sg), b); P.owners.set(c.handle, b.handle); if (q.name) b.named[q.name] = c; } return b; } // hollow things: a floor, walls and a roof

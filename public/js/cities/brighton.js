@@ -4,6 +4,7 @@
 import { shade, rng } from '../engine/mesher.js';
 import missions from './brighton-missions.js';
 import { pier, pierPaths, pierHead } from './brighton-pier.js';
+import { dyke, dykePaths, dykeWinds, downs, height, lifts, gliders, beds as picnics, northMap } from './brighton-dyke.js';
 import { house, houseRooms, houseDoors, housePaths } from './brighton-house.js';
 
 const G = 6;                      // height of the town above the beach
@@ -16,6 +17,7 @@ export const shore = x => { const k = Math.min(1, Math.max(0, (WIDE.from - x) / 
 const BANK = -432, WEST = -1130;     // grassy bank instead of a sea wall from here westwards; last street
 
 export function groundY(x, z) {
+  if (z < -430) return height(x, z);
   if (z <= 0) return G;
   if (x > SEA_END) return z < 16 && x < 650 ? 2 : -4;
   if (x < BANK && z < 7) return G - z * (G - 1.7) / 7;
@@ -135,6 +137,7 @@ const landmarks = [
     nest: [-685, 24.1, 1040], treasure: { model: 'compass', name: 'Lost ship\'s compass', at: [-690, 25.4, 1046] },
     build() { } // the platform itself is drawn with the wind farm, in world.js
   },
+  dyke,
   {
     id: 'westpier', name: 'West Pier ruins', x: -285, z: 108, r: 34,
     quip: 'Fell in the sea. Still the best perch in town.',
@@ -452,7 +455,7 @@ const squares = [ // lawns with terraces round them
 /* ---------- Where people walk: x0, z0, x1, z1, how busy, fixed height ---------- */
 const paths = [
   [-1100, -2.4, -425, -2.4, 1.6], [-417, -2.4, 500, -2.4, 4], [-420, 7, -362, 7, 5], [-344, 7, -282, 7, 5], [-221, 7, -30, 7, 6], [-364, 24, -221, 24, 1.4], [60, 8, 430, 8, 3], [-706, 11, -440, 11, 1.8], [-742, 40.5, -708, 13, 1], [-1100, 41, -742, 41, 1.6], [-748, 32, -800, 32, 1], [-880, 8.6, -825, 8.6, 1.4], [-900, 10, -900, 36, 1.4], [-880, 10, -880, 36, 1.4], [-1080, 37.6, -980, 37.6, 2], [-1004, 12.4, -1004, 36, 1.5], [-706, 21, -600, 21, 2], [-420, 22, -24, 23, 4], [24, 26, 420, 26, 3], [-560, 22, -440, 22, 2], ...[...Array(18).keys()].map(i => { const x = -1068 + i * 84, z = 33 + Math.max(shore(x), shore(x + 76)); return [x, z, x + 76, z, 1.6]; }).filter(p => Math.abs((p[0] + p[2]) / 2 + 730) > 50), // the last lot walk along the water's edge, between the groynes
-  ...pierPaths, ...housePaths,
+  ...pierPaths, ...housePaths, ...dykePaths,
   [-1100, -16.4, -122, -16.4, 1.2], [66, -16.4, 540, -16.4, 1], [-1100, -84.6, -122, -84.6, 1.4], [-1100, -72, -122, -72, 1], [-631, -200, -631, -22, 1], [-609, -200, -609, -22, 1], [-584, -26, -558, -26, 1],
   [-118.4, -270, -118.4, -90, 1.5], [-102.4, -270, -102.4, -90, 1.5], [-102, -83.6, -8, -83.6, 1.5],
   [-83.4, -70, -83.4, -20, 2.4], [-63.8, -70, -63.8, -20, 2.4], [-44.2, -70, -44.2, -20, 2.4], [-24.6, -70, -24.6, -20, 2.4], [-100, -55, -8, -55, 2.4], [-100, -37.4, -8, -37.4, 2.4],
@@ -546,24 +549,26 @@ function scenery(m, ctx) {
 export default {
   id: 'brighton', name: 'Brighton & Hove', groundY, shore, seaEnd: SEA_END, extent: [-1210, 720],
   beach: [[-1210, -745, WIDE.by], ...[0, 1, 2, 3, 4, 5].map(i => [-745 + i * 5, -740 + i * 5, shore(-742.5 + i * 5)]), [-715, SEA_END, 0]], widen: WIDE, banks: [[-1210, BANK, 7, G - 1.7]],
-  tours, beds, flock: [[-40, 42, 122], [-150, 50, 150], [-285, 38, 116], [-170, 46, 96]], // where the starlings wander
+  tours, get beds() { return [...beds, ...picnics]; }, flock: [[-40, 42, 122], [-150, 50, 150], [-285, 38, 116], [-170, 46, 96]], // where the starlings wander
   fleet: [ // kind, middle of its loop, half the loop's width and depth, colour, direction. Kept clear of both piers
     ['yacht', -950, 210, 60, 28, '#f07a97'], ['yacht', -640, 230, 60, 28, '#3f8fc0', -1], ['yacht', -430, 250, 60, 26, '#59b0a4'], ['yacht', 205, 232, 60, 26, '#efb23c', -1], ['yacht', 390, 200, 60, 28, '#e2574c'], ['yacht', -300, 520, 90, 40, '#efb23c'],
     ['fishing', -780, 160, 50, 18, '#3f8fc0'], ['fishing', -160, 224, 58, 11, '#59b0a4', -1], ['fishing', 330, 128, 60, 12, '#c8324f'], ['fishing', -600, 1004, 66, 14, '#efb23c'],
     ['rib', -520, 150, 92, 26, '#f2793c'], ['rib', -180, 176, 72, 24, '#efb23c', -1], ['rib', 200, 158, 100, 24, '#e2574c'], ['steamer', 0, 312, 290, 40, '#c8324f'], ['swan', -92, 112, 22, 8, '#f07a97'], ['swan', 92, 108, 20, 7, '#3f8fc0', -1]
   ],
-  winds: [ // streams of air: points along each one, its radius and speed. Out to Rampion and back, and along the front both ways
+  downs, lifts, gliders,
+  winds: [ ...dykeWinds, // streams of air: points along each one, its radius and speed. Out to Rampion and back, and along the front both ways
     { r: 24, speed: 46, pts: [[-120, 30, 90], [-235, 34, 290], [-420, 38, 600], [-570, 36, 850], [-660, 32, 1000]] }, { r: 24, speed: 46, pts: [[-700, 36, 1000], [-590, 40, 800], [-430, 40, 520], [-290, 36, 280], [-190, 32, 100]] },
     { r: 14, speed: 34, pts: [[430, 34, 62], [100, 36, 58], [-420, 36, 62], [-1000, 34, 96]] }, { r: 14, speed: 34, pts: [[-1000, 36, 124], [-420, 38, 92], [100, 38, 88], [430, 36, 92]] }
   ],
   windfarm: { x0: -1500, x1: 60, z0: 1080, z1: 1640, n: 116 },
   map: {
+    north: northMap, // drawn on the small map only: what lies past the top edge
     box: [-1150, -410, 700, 230],
     shapes: [[8, -262, 50, -20, '#9cc46a'], [-82, -158, -44, -86, '#9cc46a'], [-1150, -410, -628, -207, '#b5cf86'], [-722, 1, -432, 13, '#9cc46a'], [-965, 6, -822, 38, '#9cc46a'], [-1090, 6, -974, 40, '#9cc46a'], [-1078, 11, -1006, 35, '#4fa9ad'], [-999, 15, -977, 33, '#4fa9ad'], [-804, 7, -752, 27, '#b8694c'], [-875, 9, -861, 35, '#3f7fb5'], [-937, 9, -905, 35, '#3f7fb5'], [-855, 9, -837, 36, '#2f6fa3']],
     over: [[-8, 0, 8, 116, '#a5643e'], [-299, 98, -271, 118, '#6b4636'], [507, 12, 514, 154, '#8f8672'], [507, 148, 606, 156, '#8f8672'], [646, 12, 654, 116, '#8f8672'], [526, 36, 634, 40, '#8f8672'], [526, 68, 634, 72, '#8f8672'], [526, 100, 634, 104, '#8f8672'], [-117, -330, -63, -307, '#b8694c'], [-117, -393, -63, -330, '#8fb7bd'], [-34, -153, -18, -89, '#b8694c'], [24, -324, 34, -279, '#b8694c'], [-200, -45, -164, -20, '#b8694c']],
     polys: [['#a5643e', pierHead]]
   },
-  bounds: { x0: -1125, x1: 690, z0: -400, z1: 1760, west: 'Shoreham Harbour. Even you have standards.', east: 'That way lies Newhaven. No.', north: 'The Downs. Zero chips up there.', south: 'France is that way. They have their own gulls.' },
+  bounds: { x0: -1125, x1: 690, z0: -1540, z1: 1760, west: 'Shoreham Harbour. Even you have standards.', east: 'That way lies Newhaven. No.', north: 'That\'s the Weald. Nothing but cows till Croydon.', south: 'France is that way. They have their own gulls.' },
   spawn: { x: -9.4, y: 20.9, z: -21.9, yaw: .12 },
   sun: [-.62, .6, .5],
   colours: {

@@ -4,6 +4,7 @@ import { Mesher, shade, rng, shape } from './mesher.js';
 import { Ride } from './rides.js';
 import { boats } from './sea.js';
 import { traffic } from './town.js';
+import { hills, paragliders } from './downs.js';
 export { shape as shapeOf };
 
 /* ---------- Textures, all drawn in code ---------- */
@@ -137,11 +138,12 @@ export function buildWorld(city, scene, phys, mats) {
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#4b6a6e' }))); }
   bulbs.forEach((p, i) => { bm.setMatrixAt(i, M4.makeTranslation(...p)); bm.setColorAt(i, bc[i % 4]); }); scene.add(bm);
 
-  sky(scene, city, W); hills(scene, mats, city); sea(scene, city, W); windfarm(scene, city, W, phys); traffic(scene, city, W, phys, mats); boats(scene, W, phys, mats, city.fleet || []); W.beach = Object.values((city.beds || []).reduce((o, b) => { const k = Math.floor(b[0] / 50), q = o[k] ||= { obj: { position: new THREE.Vector3(k * 50 + 25, 0, 26), quaternion: new THREE.Quaternion() }, yaw: 0, turn: 0, beach: true, crew: [] }; q.crew.push([b[0] - k * 50 - 25, b[1], b[2] - 26, ...b.slice(3)]); return o; }, {})); // sunbathers, in 50 m lots
+  sky(scene, city, W); hills(scene, mats, city, phys, W); paragliders(scene, W, phys, mats, city.gliders || []); sea(scene, city, W); windfarm(scene, city, W, phys); traffic(scene, city, W, phys, mats); boats(scene, W, phys, mats, city.fleet || []); W.beach = Object.values((city.beds || []).reduce((o, b) => { const k = Math.floor(b[0] / 50), j = Math.floor(b[2] / 50), q = o[k + '|' + j] ||= { obj: { position: new THREE.Vector3(k * 50 + 25, 0, j * 50 + 25), quaternion: new THREE.Quaternion() }, yaw: 0, turn: 0, beach: true, crew: [] }; q.crew.push([b[0] - k * 50 - 25, b[1], b[2] - j * 50 - 25, ...b.slice(3)]); return o; }, {})); // sunbathers, in 50 m lots
   W.perches = [...rides]; // anything the gull can settle on: fairground rides, and loose paddle boards
 
   let look = 0; W.update = (dt, t, focus) => {
-    if ((look -= dt) < 0) { look = .4; for (const me of st) { const s = me.geometry.boundingSphere; me.visible = Math.hypot(s.center.x - focus.x, s.center.z - focus.z) - s.radius < 880; } for (const v of movers) if (v.car) v.obj.visible = v.obj.position.distanceTo(focus) < 620; }
+    W.focus = focus;
+    if ((look -= dt) < 0) { look = .4; for (const me of st) { const s = me.geometry.boundingSphere; me.visible = Math.hypot(s.center.x - focus.x, s.center.z - focus.z) - s.radius < 880; } for (const h of W.hills) { const s = h.geometry.boundingSphere; h.visible = Math.hypot(s.center.x - focus.x, s.center.z - focus.z) - s.radius < 1000; } for (const v of movers) if (v.car) v.obj.visible = v.obj.position.distanceTo(focus) < 620; }
     W.farm?.(t); for (const q of rides) { const d = Math.hypot(q.x - focus.x, q.z - focus.z) - q.r; q.mesh.visible = d < 430; if (d < 430) q.update(dt, t, d); } // too small to see beyond that
     for (const v of movers) {
       v.prev.copy(v.obj.position); v.tick(v.obj, t, dt, focus, v); v.delta.copy(v.obj.position).sub(v.prev); if (v.delta.lengthSq() > 25) v.delta.set(0, 0, 0);
@@ -168,13 +170,6 @@ function sky(scene, city, W) {
   const r = rng(5), P = []; for (let i = 0; i < 13; i++) { const a = r() * 6.28, R0 = 520 + r() * 420, y = 150 + r() * 130, s = 18 + r() * 26; for (let k = 0; k < 6; k++) P.push([Math.cos(a) * R0 + (k - 2.5) * s * .75, y + r() * s * .25, Math.sin(a) * R0 + (r() - .5) * s, s * (.55 + r() * .5) * (1 - Math.abs(k - 2.5) * .16)]); }
   const c = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshLambertMaterial({ color: '#fff', emissive: '#c9b8b4', emissiveIntensity: .55, fog: false }), P.length), M = new THREE.Matrix4();
   P.forEach((p, i) => c.setMatrixAt(i, M.makeScale(p[3], p[3] * .55, p[3] * .8).setPosition(p[0], p[1], p[2]))); c.frustumCulled = false; W.clouds = c; scene.add(c);
-}
-
-function hills(scene, mats, city) {
-  const [E0, E1] = city.extent, g = new THREE.PlaneGeometry(E1 - E0 + 1700, 700, 70, 14); g.rotateX(-Math.PI / 2); g.translate((E0 + E1) / 2, 0, 0); const p = g.attributes.position, c = [], col = new THREE.Color();
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i) - 770; p.setZ(i, z); const k = Math.min(1, Math.max(0, (-z - 430) / 330)); const y = 5.6 + k * (58 + Math.sin(x * .008) * 22 + Math.sin(x * .021 + 2) * 10 + Math.sin(z * .02) * 8); p.setY(i, y); col.set(['#94b765', '#a5c06c', '#86ab5a'][Math.floor((Math.sin(x * .013) + Math.sin(z * .03 + x * .005) + 2) * .74)]); c.push(col.r, col.g, col.b); }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); scene.add(new THREE.Mesh(g, mats.flat));
-  for (const s of [-1, 1]) { const e = new THREE.PlaneGeometry(700, 440); e.rotateX(-Math.PI / 2); e.setAttribute('color', new THREE.Float32BufferAttribute(new Array(4).fill([.32, .45, .16]).flat(), 3)); const q = new THREE.Mesh(e, mats.flat); q.position.set(s < 0 ? E0 - 350 : E1 + 350, 5.9, -215); scene.add(q); }
 }
 
 function sea(scene, city, W) {

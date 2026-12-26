@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Gully Raid</title>
-<meta name="claude:search" content="A 3D seagull game set in a squashed-down Brighton and Hove. You fly a herring gull with your thumbs, nick tourists' chips, phones and wigs, and carry the loot to nests on 22 landmarks. Ride 18 fairground rides on the Palace Pier, fly in through the windows of the Upside Down House, and pick from eight screams that each do something different to a crowd. 46 missions, from chip theft to a flight out to Rampion wind farm. Sunny low-poly seaside look, for phones and desktop. Similar to a goat simulator or an open-world animal chaos game.">
+<meta name="claude:search" content="A 3D seagull game set in a squashed-down Brighton and Hove. You fly a herring gull with your thumbs, nick tourists' chips, phones and wigs, and carry the loot to nests on 23 landmarks. Ride 18 fairground rides on the Palace Pier, fly in through the windows of the Upside Down House, and pick from eight screams that each do something different to a crowd. 49 missions, from chip theft to a flight out to Rampion wind farm. Sunny low-poly seaside look, for phones and desktop. Similar to a goat simulator or an open-world animal chaos game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2b8f95">
 <meta name="description" content="Be a Brighton seagull. Nick things. Fill your nests.">
@@ -16,9 +16,11 @@
 <canvas id="view" aria-label="Game view"></canvas>
 
 <div id="hud" hidden>
+  <div id="ouch"></div><div id="ko"></div>
   <button id="mapbtn" class="mini" aria-label="Open the map and list of sights"><canvas id="mini" width="220" height="220"></canvas></button>
-  <div id="score"><b id="cash">£0</b><span id="nests">0 of 22 nests</span></div>
+  <div id="score"><b id="cash">£0</b><span id="nests">0 of 23 nests</span></div>
   <div id="alert" hidden><span>Council alert</span><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="life" role="meter" aria-label="Life" aria-valuemin="0" aria-valuemax="100" hidden><svg viewBox="0 0 24 24"><path d="M12 21 3 12a5.6 5.6 0 0 1 9-6.6A5.6 5.6 0 0 1 21 12z"/></svg><span><i></i></span></div>
   <p id="tip" role="status"></p>
   <button id="job" hidden aria-label="Current mission. Opens the mission list"><b></b><span></span><small></small><i><u></u></i></button>
   <div id="toasts" aria-live="polite"></div>
@@ -44,6 +46,7 @@
   </div>
   <div class="go">
     <button id="start" disabled>Loading</button>
+    <button id="hard" hidden>Survival mode<small>People throw things. Food keeps you alive.</small></button>
     <div id="bar"><i></i></div>
     <p>Left thumb steers. Hold Flap to climb. Fly into anything to nick it, then take it to a nest.</p>
     <p id="offline" hidden>Saved on this device. It works with no signal.</p>
@@ -70,6 +73,7 @@
     <div id="hats"></div>
     <h3>Settings</h3>
     <div id="opts">
+      <button id="o-hard" aria-pressed="false">Survival mode off</button>
       <button id="o-sound" aria-pressed="true">Sound on</button>
       <button id="o-mic" aria-pressed="false" hidden>Scream with your own voice</button>
       <button id="o-shake" aria-pressed="false" hidden>Shake phone for earthquakes</button>

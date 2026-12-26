@@ -45,7 +45,7 @@ export class Gull {
     const R = phys.R; this.body = phys.world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased()); this.col = phys.world.createCollider(R.ColliderDesc.ball(.42).setCollisionGroups(phys.pack(2, 0)), this.body);
     this.ctl = phys.world.createCharacterController(.04); this.ctl.setSlideEnabled(true); this.ctl.enableAutostep(.55, .15, false); this.ctl.enableSnapToGround(.35); this.ctl.setMaxSlopeClimbAngle(.95);
   }
-  place(x, y, z, yaw) { this.getOff(); this.pos.set(x, y, z); this.yaw = yaw; this.vel.set(0, 0, 0); this.speed = 0; this.mode = 'stand'; this.on = null; this.body.setTranslation(this.pos, true); this.phys.world.propagateModifiedBodyPositionsToColliders(); }
+  place(x, y, z, yaw) { this.getOff(); this.pos.set(x, y, z); this.yaw = yaw; this.vel.set(0, 0, 0); this.speed = 0; this.soared = 0; this.mode = 'stand'; this.on = null; this.body.setTranslation(this.pos, true); this.phys.world.propagateModifiedBodyPositionsToColliders(); }
   wear(geometry, k) { if (this.hat) this.m.head.remove(this.hat); this.hat = null; if (!geometry) return; const h = this.hat = new THREE.Mesh(geometry, this.m.top.material); h.castShadow = true; h.position.set(0, .125, -.015); h.rotation.x = -.14; h.scale.setScalar(k); this.m.head.add(h); }
   forward(out = new V()) { return out.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
 
@@ -68,7 +68,7 @@ export class Gull {
       }
       if (aim && !this.stun) { // a gentle pull towards whatever is about to be nicked
         const dx = aim.x - this.pos.x, dz = aim.z - this.pos.z, d = Math.hypot(dx, dz), e = wrap(Math.atan2(dx, dz) - this.yaw), free = 1 - Math.min(1, Math.abs(sx)) * .75, k = Math.min(1, dt * (inp.dive ? 5.5 : 2.6) * free); this.yaw += e * k;
-        if (aim.pace !== undefined) this.speed = damp(this.speed, Math.min(this.speed, Math.max(aim.pace ? 4.5 : 2.4, aim.pace + d * .75)), 6, dt); // slow down to land on it
+        if (aim.pace !== undefined) this.speed = damp(this.speed, Math.min(this.speed, Math.max(aim.pace ? 4.5 : 2.4, aim.pace + d * .75)), 6, dt); if (aim.least > this.speed) this.speed = damp(this.speed, aim.least, 5, dt); // slow down to land on it, or keep up with it
         if (!flap) { const need = (aim.y - .1 - this.pos.y) / Math.max(.15, d / Math.max(6, this.speed)); if (inp.dive || d < (aim.reach || 9)) this.vel.y = damp(this.vel.y, THREE.MathUtils.clamp(need, -26, 5), inp.dive ? 9 : 5, dt); }
       }
       if (this.diving && this.vel.y < -2) { // pull out just above the ground and skim along it
@@ -76,13 +76,16 @@ export class Gull {
       }
       // A stream of wind: hurry along it, and drift to its middle unless steering says otherwise
       const s = this.wind && !(this.world.flock?.in > .2) && !this.busy && !this.diving && !this.stun ? this.wind.find(this.pos, this.yaw) : null; this.blown = damp(this.blown || 0, s ? 1 : 0, 3, dt); if (s) { const D = this.wind.dir, M = this.wind.mid, ease = 1 - Math.min(1, Math.abs(sx)) * .85; this.speed = damp(this.speed, s.speed || 42, 1.5, dt); this.yaw += wrap(Math.atan2(M.x + D.x * 26 - this.pos.x, M.z + D.z * 26 - this.pos.z) - this.yaw) * Math.min(1, dt * 1.8 * ease); if (!flap) this.vel.y = damp(this.vel.y, D.y * this.speed + THREE.MathUtils.clamp((M.y - this.pos.y) * .9, -7, 7), 3, dt); }
+      // Rising air: it lifts for free, as long as you are not diving
+      const up = !this.busy && !this.stun && !(aim && aim.pace !== undefined) && this.lift ? this.lift.at(this.pos) : 0; this.rise = damp(this.rise || 0, up, 3, dt); if (this.rise > .3 && !this.diving) { if (flap) this.vel.y += this.rise * dt * 2.5; else this.vel.y = damp(this.vel.y, this.rise, 2.6, dt); }
+      if (up > .5 && !flap && !this.diving) this.soared = (this.soared || 0) + Math.max(0, this.vel.y * dt); else if (flap || this.diving || up <= 0 && this.vel.y < -3) this.soared = 0;
       if (this.stun) this.vel.y -= dt * 14;
       const vy = this.vel.y; this.forward(this.vel).multiplyScalar(this.speed); this.vel.y = vy;
     }
     // Edge of the map: a firm wind
     const b = this.city.bounds; this.edge = this.pos.x < b.x0 ? 'west' : this.pos.x > b.x1 ? 'east' : this.pos.z < b.z0 ? 'north' : this.pos.z > b.z1 ? 'south' : null;
     if (this.edge) { const want = Math.atan2((b.x0 + b.x1) / 2 - this.pos.x, -60 - this.pos.z); this.yaw += wrap(want - this.yaw) * Math.min(1, dt * 3.4); }
-    if (this.pos.y > 150) this.vel.y = Math.min(this.vel.y, -1);
+    if (this.pos.y > 205) this.vel.y = Math.min(this.vel.y, -1);
     // Ride on whatever is underfoot
     const ride = new V(); if (this.mode !== 'fly' && this.on) { ride.copy(this.on.delta); const w = this.on.turn; if (w) { const o = this.on.obj.position, x = this.pos.x - o.x + this.on.delta.x, z = this.pos.z - o.z + this.on.delta.z, c = Math.cos(w), s = Math.sin(w); ride.x += x * c + z * s - x; ride.z += z * c - x * s - z; this.yaw += w; } } // and turn with it
     const want = { x: this.vel.x * dt, y: this.vel.y * dt, z: this.vel.z * dt };
@@ -99,7 +102,7 @@ export class Gull {
         if (n && Math.hypot(n.x, n.z) > .4) { const f = this.forward(), side = f.x * n.z - f.z * n.x; const along = Math.atan2(side > 0 ? n.z * -1 : n.z, side > 0 ? n.x : -n.x), a1 = Math.atan2(-n.z, n.x), a2 = Math.atan2(n.z, -n.x), pick = Math.abs(wrap(a1 - this.yaw)) < Math.abs(wrap(a2 - this.yaw)) ? a1 : a2; this.yaw += wrap(pick + Math.sign(wrap(Math.atan2(n.x, n.z) - pick)) * .25 - this.yaw) * Math.min(1, dt * 9); }
         this.speed *= Math.exp(-dt * 3);
       }
-      if (ground && this.vel.y < .5) { this.mode = 'stand'; this.landed = Math.max(1, -this.vel.y); this.speed *= .5; this.vel.y = 0; }
+      if (ground && this.vel.y < .5) { this.soared = 0; this.mode = 'stand'; this.landed = Math.max(1, -this.vel.y); this.speed *= .5; this.vel.y = 0; }
     } else if (!ground && this.mode === 'stand') { this.air = (this.air || 0) + dt; if (this.air > .18) { this.mode = 'fly'; this.vel.y = -1; this.speed = Math.max(this.speed, 5); } } else this.air = 0;
     this.pos.x += mv.x + ride.x; this.pos.y += mv.y + ride.y; this.pos.z += mv.z + ride.z;
     if (this.pos.y < .42 && this.city.groundY(this.pos.x, this.pos.z) < 0) { if (this.mode === 'fly') { this.splashed = Math.max(1, -this.vel.y); this.mode = 'float'; this.speed *= .3; this.vel.y = 0; } this.pos.y = .42 + Math.sin(this.t * 1.8) * .07; } else if (this.mode === 'float' && this.city.groundY(this.pos.x, this.pos.z) >= -.1) this.mode = 'stand';

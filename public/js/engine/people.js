@@ -94,7 +94,7 @@ export class People {
   // Put a fresh person on a path, starting near x, z.
   fill(o, p, x, z) {
     this.retire(o); const len = Math.hypot(p[2] - p[0], p[3] - p[1]) || 1;
-    Object.assign(o, { alive: true, path: p, len, dx: (p[2] - p[0]) / len, dz: (p[3] - p[1]) / len, dir: Math.random() > .5 ? 1 : -1, off: rnd(-1.1, 1.1) * (p[5] === undefined ? 1 : .78), state: 'walk', timer: rnd(2, 14), speed: rnd(.9, 1.7), phase: rnd(0, 6), cool: 0, splatted: 0, under: 0, goal: null, item: null, kind: null, hold: 0, cop: false, bald: false, brolly: false, fist: 0, startled: 0, size: rnd(.92, 1.1), wide: rnd(.92, 1.25), swim: 0, tag: null, home: null, role: null, cry: 0, bent: false, deck: null });
+    Object.assign(o, { alive: true, path: p, len, dx: (p[2] - p[0]) / len, dz: (p[3] - p[1]) / len, dir: Math.random() > .5 ? 1 : -1, off: rnd(-1.1, 1.1) * (p[5] === undefined ? p[6] || 1 : .78), state: 'walk', timer: rnd(2, 14), speed: rnd(.9, 1.7), phase: rnd(0, 6), cool: 0, splatted: 0, under: 0, goal: null, item: null, kind: null, hold: 0, cop: false, bald: false, brolly: false, fist: 0, startled: 0, size: rnd(.92, 1.1), wide: rnd(.92, 1.25), swim: 0, tag: null, home: null, role: null, cry: 0, bent: false, deck: null });
     o.pos.set(x - o.dz * o.off, 0, z + o.dx * o.off); o.along = (o.pos.x - p[0]) * o.dx + (o.pos.z - p[1]) * o.dz; o.pos.y = this.y(o); o.yaw = Math.atan2(o.dx * o.dir, o.dz * o.dir);
   }
   // Clear someone away along with everything they were holding or wearing.
@@ -148,7 +148,7 @@ export class People {
   }
 
   knock(o, dir, power) {
-    if (o.rag || !o.alive) return false; if (o.deck) (o.deck.b.empty ||= {})[o.deck.k] = this.now + 25; if (o.k < 0) this.pose(o, this.now, false); this.sort = 0; const live = this.list.filter(p => p.rag); if (live.length > 6) { live.sort((a, b) => b.ragT - a.ragT); this.clearRag(live[0]); live[0].state = 'walk'; }
+    if (o.rag || !o.alive) return false; if (o.deck?.b.air) { const b = o.deck.b; if (b.spun > 0) return false; b.spun = 2.4; o.startled = 1.5; return true; } if (o.deck) (o.deck.b.empty ||= {})[o.deck.k] = this.now + 25; if (o.k < 0) this.pose(o, this.now, false); this.sort = 0; const live = this.list.filter(p => p.rag); if (live.length > 6) { live.sort((a, b) => b.ragT - a.ragT); this.clearRag(live[0]); live[0].state = 'walk'; }
     if (o.kind) { const p = this.itemPos(o), k = o.kind; this.scene.remove(o.item); o.item = null; o.kind = null; if (k === 'wig') o.bald = true; o.dropped = this.loot.drop(k, p, new V(dir.x * power * .3 + rnd(-1, 1), rnd(4, 7), dir.z * power * .3 + rnd(-1, 1))); }
     const R = this.phys.R, w = this.phys.world, gr = this.phys.pack(GROUP.RAG, GROUP.STATIC), C = R.ColliderDesc, B = [];
     const shapes = [C.capsule(.14, .2), C.ball(.19), C.capsule(.2, .07), C.capsule(.2, .07), C.capsule(.28, .09), C.capsule(.28, .09)];
@@ -161,7 +161,8 @@ export class People {
   clearRag(o) { if (o.rag) { o.rag.forEach(b => this.phys.world.removeRigidBody(b)); o.rag = null; } }
 
   update(dt, t, gull, game) {
-    const g = gull.pos; let spawned = 0; this.now = t;
+    const g = gull.pos; let spawned = 0, about = 0; for (const o of this.list) if (o.alive) about++; if ((this.look3 = (this.look3 || 0) - dt) < 0 || game.fresh) { this.look3 = 1; let n = 0; for (const s of this.spots) if ((s.x - g.x) ** 2 + (s.z - g.z) ** 2 < 15625) n++; this.quota = Math.min(MAX, 12 + n * .38); } // fewer people where there is less room for them
+    this.now = t;
     if ((this.look = (this.look || 0) - dt) < 0) { this.look = .7; for (const [p, n, role] of this.city.regulars || []) { const d = Math.hypot(p[0] - g.x, p[1] - g.z); if (d < 16 || d > 110 || this.list.filter(o => o.alive && o.path === p).length >= n) continue; if (role === 'sup' && this.list.filter(o => o.alive && o.role === 'sup').length >= 6) continue; const o = this.slot(g), k = Math.random(); if (o) { this.fill(o, p, p[0] + (p[2] - p[0]) * k, p[1] + (p[3] - p[1]) * k); if (role) this.equip(o, role); else this.give(o, randomKind()); this.paint(o); } } } // places that always have somebody in them
     if ((this.look2 = (this.look2 || 0) - dt) < 0) { // boats, tour buses and the beach fill up as the gull gets near
       this.look2 = .5; const held = new Map(); const n = [0, 0]; for (const o of this.list) if (o.alive && o.deck) { n[o.deck.b.beach ? 1 : 0]++; let s = held.get(o.deck.b); if (!s) held.set(o.deck.b, s = new Set()); s.add(o.deck.k); }
@@ -169,7 +170,7 @@ export class People {
     }
     if ((this.sort = (this.sort || 0) - dt) <= 0) { this.sort = .3; this.share(g); }
     for (const o of this.list) {
-      if (!o.alive) { if (spawned < 2) { spawned++; this.spawn(o, g, game.fresh); } continue; }
+      if (!o.alive) { if (spawned < 2 && about < this.quota) { about++; spawned++; this.spawn(o, g, game.fresh); } continue; }
       const dx = g.x - o.pos.x, dz = g.z - o.pos.z, far = Math.hypot(dx, dz); if (far > (o.deck?.b.beach ? 116 : 150) || (o.cop && !o.tag && this.heat < 1 && far > 45)) { this.retire(o); continue; }
       o.cool = Math.max(0, o.cool - dt); o.startled = Math.max(0, o.startled - dt); o.splatted = Math.max(0, o.splatted - dt); o.under = Math.max(0, o.under - dt); o.timer -= dt;
       if (o.cry > 0 && o.prop) { o.cry -= dt; if (far < 50 && (o.tear = (o.tear || 0) - dt) < 0) { o.tear = .07; const s = Math.random() < .5 ? -1 : 1, p = o.prop.position; this.fx.add(v1.set(p.x + s * .06, p.y + 1.02, p.z), v2.set(s * rnd(.6, 1.5), rnd(1.4, 2.4), rnd(-.5, .5)), '#8fe0f2', .7, [.5, .5, .5], 7); } }
