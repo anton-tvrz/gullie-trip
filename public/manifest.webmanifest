@@ -1,6 +1,6 @@
 {
-  "name": "Gull Trip",
-  "short_name": "Gull Trip",
+  "name": "Gully Raid",
+  "short_name": "Gully Raid",
   "description": "Be a Brighton seagull. Nick things. Fill your nests.",
   "start_url": "./",
   "scope": "./",

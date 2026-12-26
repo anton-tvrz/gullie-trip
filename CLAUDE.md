@@ -1,4 +1,4 @@
-# Gull Trip: notes for Claude Code
+# Gully Raid: notes for Claude Code
 
 Browser game for one phone: a Pixel 10, Chrome, installed to the home screen, offline. No build step and no npm packages. Keep it that way unless Anton asks.
 
@@ -21,6 +21,7 @@ Later: make it run well on old tablets, when the code is reworked for different 
 
 ## Rules
 
+- The game was called Gull Trip until 1.6.1. Keep the save key (`gulltrip.`), the cache name (`gull-trip-1`) and the Cloudflare project and repo name (`gullie-trip`) as they are: changing them loses people's progress or the web address.
 - Raise `VERSION` (and `DATE`) at the top of `main.js` with every push. It is on the start screen, so Anton can see whether a phone or tablet has updated.
 - Renderer is WebGL2 (`WebGLRenderer`). Do not switch to WebGPU: it was unreliable on the Pixel 10's PowerVR graphics chip when last checked.
 - Static scenery goes through `Mesher`, so it is merged. Stay under about 330 draw calls and 400,000 triangles in the worst view. Scenery more than 880 m away is hidden, so keep `fog` far at about 1000.

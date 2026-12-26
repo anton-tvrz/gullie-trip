@@ -1,4 +1,4 @@
-# Gull Trip
+# Gully Raid
 
 You are a Brighton seagull. Nick things, take them to nests, claim all 21 landmarks from Brighton Marina to Hove Lagoon. There are 40 missions in five ranks, 18 working rides on the Palace Pier, eight different screams, an Upside Down House you can fly into, and Rampion wind farm turning on the horizon.
 
@@ -9,7 +9,7 @@ Plain web files, no build step. Everything the game needs is in `public/`. After
 1. Make a new private GitHub repository called `gullie-trip`. From this folder:
 
    ```
-   git init -b main && git add . && git commit -m "Gull Trip"
+   git init -b main && git add . && git commit -m "Gully Raid"
    git remote add origin https://github.com/YOUR-NAME/gullie-trip.git
    git push -u origin main
    ```
