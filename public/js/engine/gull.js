@@ -46,6 +46,13 @@ export class Gull {
     this.ctl = phys.world.createCharacterController(.04); this.ctl.setSlideEnabled(true); this.ctl.enableAutostep(.55, .15, false); this.ctl.enableSnapToGround(.35); this.ctl.setMaxSlopeClimbAngle(.95);
   }
   place(x, y, z, yaw) { this.getOff(); this.pos.set(x, y, z); this.yaw = yaw; this.vel.set(0, 0, 0); this.speed = 0; this.soared = 0; this.mode = 'stand'; this.on = null; this.body.setTranslation(this.pos, true); this.phys.world.propagateModifiedBodyPositionsToColliders(); }
+  // Out of a tight spot: the nearest place with room to fly and nothing overhead
+  free() {
+    const P = this.phys, R = P.R, b = new R.Ball(1.25), q = { x: 0, y: 0, z: 0, w: 1 }, from = this.pos.clone(), L = []; for (const r of [0, 1.5, 3, 4.5, 6.5, 9, 12, 16, 21, 28]) for (let i = 0; i < (r ? 12 : 1); i++) for (const h of [.8, 2, 3.5, 5.5, 8, 11, 15, 20, 27, 36, 48]) { const a = this.yaw + i * .5236; L.push([r * 1.3 + h, from.x + Math.sin(a) * r, from.y + h, from.z + Math.cos(a) * r]); }
+    L.sort((a, c) => a[0] - c[0]); let to = L[L.length - 1]; for (const c of L) { const p = { x: c[1], y: c[2], z: c[3] }; if (p.y < this.city.groundY(p.x, p.z) + 1.4 || p.y < 1.5) continue; if (P.world.intersectionWithShape(p, q, b, undefined, Q_STATIC) || P.cast(p, { x: 0, y: 1, z: 0 }, 30)) continue; to = c; break; }
+    let yaw = this.yaw, far = -1; for (let i = 0; i < 12; i++) { const a = this.yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .5236, h = P.cast({ x: to[1], y: to[2], z: to[3] }, { x: Math.sin(a), y: 0, z: Math.cos(a) }, 24), d = h ? h.timeOfImpact : 24; if (d > far + .5) { far = d; yaw = a; } }
+    this.place(to[1], to[2], to[3], yaw); this.mode = 'fly'; this.speed = 7; this.vel.y = 6; this.hopT = 1.5; this.stun = 0; this.took = true;
+  }
   wear(geometry, k) { if (this.hat) this.m.head.remove(this.hat); this.hat = null; if (!geometry) return; const h = this.hat = new THREE.Mesh(geometry, this.m.top.material); h.castShadow = true; h.position.set(0, .125, -.015); h.rotation.x = -.14; h.scale.setScalar(k); this.m.head.add(h); }
   forward(out = new V()) { return out.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
 
@@ -89,7 +96,9 @@ export class Gull {
     // Ride on whatever is underfoot
     const ride = new V(); if (this.mode !== 'fly' && this.on) { ride.copy(this.on.delta); const w = this.on.turn; if (w) { const o = this.on.obj.position, x = this.pos.x - o.x + this.on.delta.x, z = this.pos.z - o.z + this.on.delta.z, c = Math.cos(w), s = Math.sin(w); ride.x += x * c + z * s - x; ride.z += z * c - x * s - z; this.yaw += w; } } // and turn with it
     const want = { x: this.vel.x * dt, y: this.vel.y * dt, z: this.vel.z * dt };
-    this.ctl.computeColliderMovement(this.col, want, undefined, Q_STATIC); const mv = this.ctl.computedMovement(); let ground = this.ctl.computedGrounded();
+    this.ctl.computeColliderMovement(this.col, want, undefined, Q_STATIC); let mv = this.ctl.computedMovement(), ground = this.ctl.computedGrounded();
+    // Wedged: flapping forwards into a corner cancels the climb. Go straight up instead, or back out and up
+    if (flap && this.mode === 'fly' && Math.hypot(mv.x, mv.y, mv.z) < .3 * Math.hypot(want.x, want.y, want.z)) { const up = Math.max(.12, want.y), f = this.forward(tmp), k = .1; let best = Math.max(0, mv.y); for (const [x, z] of [[0, 0], [-f.x * k, -f.z * k], [f.z * k, -f.x * k], [-f.z * k, f.x * k]]) { this.ctl.computeColliderMovement(this.col, { x, y: up, z }, undefined, Q_STATIC); const m = this.ctl.computedMovement(); if (m.y > best + .01) { best = m.y; mv = { x: m.x, y: m.y, z: m.z }; ground = false; } if (best > up * .8) break; } }
     if (this.mode === 'stand' && this.on) { // stick to moving things; the engine sometimes adds their speed as well, so cap it
       if (Math.hypot(mv.x, mv.z) > Math.hypot(want.x, want.z) + .001) { mv.x = want.x; mv.z = want.z; }
       const h = this.phys.cast(this.pos, { x: 0, y: -1, z: 0 }, 1.1); if (h) { mv.y = .46 - h.timeOfImpact; ground = true; }

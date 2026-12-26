@@ -103,9 +103,9 @@ const landmarks = [
     nest: [4.6, 2.8, 0], nestOn: 'pod', treasure: { model: 'drone', name: 'Lost camera drone', orbit: [-262, 52, 9, 17, .22] },
     build(m, ctx) {
       m.at(-262, 1.7, 9, 0, () => {
-        for (const s of [-1, 1]) { m.box(s * 13.2, 0, 0, 8.6, 4.4, 13, '#dfe5e4', { top: '#c7b08c', solid: true }); m.walls('glass', s * 13.2, .3, 0, 8.7, 3.8, 13.1, '#a8ccd2', 3, 3.8); m.cyl(s * 13, 4.4, 3, 1.8, 3, WHITE, 8, 1.8, { solid: true }); m.lathe(s * 13, 7.4, 3, onion(1.9, 2.8), 8, TURQ); }
+        for (const s of [-1, 1]) { m.box(s * 14.4, 0, 0, 6.2, 4.4, 13, '#dfe5e4', { top: '#c7b08c', solid: true }); m.walls('glass', s * 14.4, .3, 0, 6.3, 3.8, 13.1, '#a8ccd2', 3, 3.8); m.cyl(s * 14.4, 4.4, 3, 1.8, 3, WHITE, 8, 1.8, { solid: true }); m.lathe(s * 14.4, 7.4, 3, onion(1.9, 2.8), 8, TURQ); }
         m.lathe(0, 0, 0, [[1.7, 0], [1.6, 64], [1.35, 94], [.5, 98], [0, 99]], 14, '#cfd8da'); m.solidCyl(0, 0, 0, 1.7, 94); m.cyl(0, 0, 0, 8.4, .04, '#59636c', 28); m.box(0, -1.5, 9.75, 8.4, 1.84, 4.1, '#c9a27a', { top: '#d8b48a', solid: true }); for (let i = 0; i < 6; i++) { const z0 = 11.8 + i * .65, y0 = .34 - i * .185, z1 = z0 + .65, y1 = y0 - .185; m.quad('flat2', [-4.2, y0, z0], [-4.2, y1, z1], [4.2, y1, z1], [4.2, y0, z0], i % 2 ? '#d8b48a' : '#cda67c'); } m.solids.push({ t: 'ramp', p: [-262, 2.04, 20.8], a: Math.atan(.185 / .65), len: 4.4, w: 4.2 }); m.box(0, .34, 8.4, 4.4, .03, 1, '#efb23c'); for (const s of [-1, 1]) { m.beam([s * 4.1, .3, 8], [s * 4.1, 1.4, 8], .1, TURQ); m.beam([s * 4.1, .3, 11.6], [s * 4.1, 1.4, 11.6], .1, TURQ); m.beam([s * 4.1, 1.4, 8], [s * 4.1, 1.4, 11.6], .1, TURQ); }
-        m.at(13.2, 0, 6.62, 0, () => ctx.board('WALK ON, FLY OFF', 0, 2.3, .02, 7, .95, { fg: '#fffaf0', bg: '#27408f', line: '#efb23c' }));
+        m.at(14.4, 0, 6.62, 0, () => ctx.board('WALK ON, FLY OFF', 0, 2.3, .02, 5.6, .8, { fg: '#fffaf0', bg: '#27408f', line: '#efb23c' }));
       });
       // The pod. It waits at the bottom with its door open, goes up once you are inside, and comes back down for you.
       const N = 32, W = k => (k - .5) / N * 6.2832, ring = (g, k, L) => { for (let i = 0; i < L.length - 1; i++) { const [r0, y0, c] = L[i], [r1, y1] = L[i + 1], a = W(k), b = W(k + 1); if (c) g.quad('flat2', [Math.sin(a) * r0, y0, Math.cos(a) * r0], [Math.sin(b) * r0, y0, Math.cos(b) * r0], [Math.sin(b) * r1, y1, Math.cos(b) * r1], [Math.sin(a) * r1, y1, Math.cos(a) * r1], c); } }, bar = (g, k, c) => g.beam([Math.sin(W(k)) * 8.02, .1, Math.cos(W(k)) * 8.02], [Math.sin(W(k)) * 7.42, 2.15, Math.cos(W(k)) * 7.42], .07, c);
@@ -180,6 +180,7 @@ const landmarks = [
     nest: [-512, 5.4, 17], treasure: { model: 'flask', name: 'Grandad\'s flask', at: [-548, 2.4, 10] },
     build(m) {
       const C = ['#e2574c', '#3f8fc0', '#efb23c', '#59b0a4', '#f07a97', '#7f6fb5', '#8fc36b', '#f4f0e4'];
+      m.solid(-512.5, 1.5, 17, 113.4, 2.3, 2.8); // no squeezing in between them
       for (let i = 0; i < 38; i++) {
         const x = -568 + i * 3, c = C[(i * 5) % 8], big = i === 18 || i === 19; if (i === 19) continue;
         m.at(big ? -512 : x, 1.5, 17, 0, () => {
@@ -546,6 +547,7 @@ function scenery(m, ctx) {
   for (const t of tours) for (const [x, z, , sx, sz] of t.stops) m.at(x + sx * 3.1, G, z + sz * 3.1, 0, () => { m.cyl(0, 0, 0, .06, 3.1, '#cfd8da', 5); m.solidCyl(0, 0, 0, .1, 3.1); ctx.board('TOUR', 0, 2.8, 0, 1.3, .55, { fg: WHITE, bg: '#ee4f7e' }); });
   // More beach huts, and the old queen at the foot of Grand Avenue
   const HC = ['#59b0a4', '#e2574c', '#f4f0e4', '#efb23c', '#3f8fc0', '#f07a97', '#8fc36b', '#7f6fb5'];
+  m.solid(-651.5, 1.5, 17, 107.4, 2.3, 2.8); // no squeezing in between the huts
   for (let i = 0; i < 36; i++) m.at(-704 + i * 3, 1.5, 17, 0, () => { const c = HC[(i * 3) % 8]; m.box(0, 0, 0, 2.4, 2.3, 2.8, c, { ao: .7 }); m.box(0, .15, 1.42, 1.3, 1.9, .08, WHITE); m.box(0, .15, 1.46, .06, 1.9, .06, shade(c, .7)); m.at(0, 2.3, 0, Math.PI / 2, () => m.gable(0, 0, 0, 3.2, 1.1, 2.8, '#6b7a80', c)); m.solid(0, 0, 0, 2.4, 2.9, 2.8); });
   m.at(-620, G, -21, 0, () => { m.cyl(0, 0, 0, 2.6, .4, '#d9cdb8', 10); m.box(0, .4, 0, 1.7, 3, 1.7, '#d9b7a4'); m.lathe(0, 3.4, 0, [[.8, 0], [.62, .8], [.4, 1.5], [.34, 2.1], [.12, 2.35]], 9, '#4f6b5f'); m.ball(0, 5.95, 0, .24, '#4f6b5f', 8); m.cyl(0, 6.12, 0, .16, .16, '#5f7d70', 6); m.solidCyl(0, 0, 0, 1, 6); });
   for (let i = 0; i < 7; i++) m.at(-140 + i * 9, 1.2, 18.6, .3, () => { const c = stripe[i % 5]; m.lathe(0, 0, 0, [[.4, 0], [.95, .5], [1, .8]], 8, c, { mat: 'flat2', smooth: false }); m.box(0, .5, 0, 1.6, .1, .3, '#a77b52'); });

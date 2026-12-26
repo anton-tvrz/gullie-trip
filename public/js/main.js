@@ -1,5 +1,5 @@
 // Gully Raid: starts everything and runs the rules of the game.
-const VERSION = '2.0', DATE = '26 December 2026'; // shown on the start screen. Raise it with every push.
+const VERSION = '2.0.1', DATE = '26 December 2026'; // shown on the start screen. Raise it with every push.
 const $ = s => document.querySelector(s), bar = p => { $('#bar i').style.width = p + '%'; };
 const fail = m => { const b = $('#start'); b.textContent = m; b.style.fontSize = '20px'; $('#bar').classList.add('done'); };
 
@@ -317,8 +317,15 @@ function run(THREE, phys, X, city) {
 
   /* ---------- Main loop ---------- */
   let last = performance.now(), miniT = 0;
+  // Pushing or flapping and getting nowhere? Flapping frees you by itself; walking into something only brings up the button.
+  const freeBtn = $('#free'), unstick = () => { if (jobs.busy) jobs.stop(); gull.free(); G.held = 0; freeBtn.hidden = true; fx.feathers(gull.pos, 8); snd.whoosh(.8); toast('Wriggled free'); }; freeBtn.onclick = unstick; $('#o-free').onclick = () => { menu(false); unstick(); camInit = false; };
+  function stuck(dt, i) {
+    const p = G.heldAt ||= gull.pos.clone(), trying = i.flap || Math.hypot(i.x, i.y) > .45, off = gull.mode === 'ride' || surv.ko > 0 || gull.stun > 0 || !!world.byId.pod?.aboard && G.pod !== 'dock' && G.pod !== 'top';
+    if (off || !trying || p.distanceTo(gull.pos) > .9) { if (off || p.distanceTo(gull.pos) > .9) freeBtn.hidden = true; p.copy(gull.pos); G.held = G.flapped = 0; return; }
+    G.held = (G.held || 0) + dt; G.flapped = i.flap ? (G.flapped || 0) + dt : 0; if (G.flapped > (G.room ? 2.6 : 1.4)) unstick(); else if (G.held > 1.6) freeBtn.hidden = false;
+  }
   function tick(dt) {
-    G.t += dt; G.dt = dt; gull.busy = jobs.busy; world.update(dt, G.t, gull.pos); surf.update(dt, G.t, gull); wind.update(dt, cam.position); flock.update(dt, G.t, gull); day.update(dt, gull, G.playing ? wants() : null); G.night = people.night = day.n; if (day.said && G.playing) toast(day.said); if ((G.clockT = (G.clockT || 0) + dt) > 10) { G.clockT = 0; save.clock = Math.round(day.p); } lift.update(dt, cam.position); if (G.playing) gang.update(dt, jobs.busy || gull.mode === 'ride' || flock.in > .5 || !!G.room || !!world.byId.pod?.aboard || surv.ko > 0 || gull.hopT > 0); const idle = { x: 0, y: 0, flap: false, dive: false }, i = G.playing ? read() : idle; gull.update(dt, i, camYaw + orbit.yaw, G.playing ? aim() : null); if (gull.wingBeat && gull.mode === 'fly') snd.flap(); if (gull.diving && !G.wasDive) snd.whoosh(1); G.wasDive = gull.diving; people.update(dt, G.t, gull, G); G.fresh = G.t < 1.5; loot.update(dt); phys.world.timestep = dt; phys.world.step(); G.screamT = Math.max(0, G.screamT - dt); G.splatT = Math.max(0, G.splatT - dt);
+    G.t += dt; G.dt = dt; gull.busy = jobs.busy; world.update(dt, G.t, gull.pos); surf.update(dt, G.t, gull); wind.update(dt, cam.position); flock.update(dt, G.t, gull); day.update(dt, gull, G.playing ? wants() : null); G.night = people.night = day.n; if (day.said && G.playing) toast(day.said); if ((G.clockT = (G.clockT || 0) + dt) > 10) { G.clockT = 0; save.clock = Math.round(day.p); } lift.update(dt, cam.position); if (G.playing) gang.update(dt, jobs.busy || gull.mode === 'ride' || flock.in > .5 || !!G.room || !!world.byId.pod?.aboard || surv.ko > 0 || gull.hopT > 0); const idle = { x: 0, y: 0, flap: false, dive: false }, i = G.playing ? read() : idle; gull.update(dt, i, camYaw + orbit.yaw, G.playing ? aim() : null); if (G.playing) stuck(dt, i); if (gull.wingBeat && gull.mode === 'fly') snd.flap(); if (gull.diving && !G.wasDive) snd.whoosh(1); G.wasDive = gull.diving; people.update(dt, G.t, gull, G); G.fresh = G.t < 1.5; loot.update(dt); phys.world.timestep = dt; phys.world.step(); G.screamT = Math.max(0, G.screamT - dt); G.splatT = Math.max(0, G.splatT - dt);
     if (gull.turbo > 0 && Math.random() < dt * 30) fx.add(gull.pos.clone().add(new V(Math.random() - .5, -.2, Math.random() - .5)), new V(0, .5, 0), ['#ffc53a', '#ee4f7e', '#fff6e1'][Math.floor(Math.random() * 3)], .6, [1, 1, 1], 0); if (G.playing) { rules(dt); if (G.mic && G.mic() > .22) scream(1.3); } fx.update(dt);
   }
   function draw(dt) {
@@ -334,7 +341,7 @@ function run(THREE, phys, X, city) {
   h.onclick = () => { b.onclick(); mode(true); setTimeout(() => toast('Food keeps you going', true), 900); };
   b.onclick = () => { mode(false); snd.start(); snd.squawk(); G.playing = true; gull.yaw = sp.yaw; $('#title').classList.add('gone'); setTimeout(() => $('#title').hidden = true, 500); $('#hud').hidden = false; camYaw = gull.yaw; try { if (!inFrame) { navigator.wakeLock?.request('screen').catch(() => { }); } } catch { } buzz(20); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) snd.a?.suspend(); else if (G.playing) { snd.a?.resume(); last = performance.now(); } });
-  window.__g = { day, gang, surv, lift, VOICE, choose, pick, nextVoice, jobs, G, gull, people, loot, world, phys, cam, scene, renderer, save, nests, gems, tick, draw, scream, splat, eat, menu, held, keys, city, V, spill, pocket, hud, quake, THREE };
+  window.__g = { stuck, unstick, day, gang, surv, lift, VOICE, choose, pick, nextVoice, jobs, G, gull, people, loot, world, phys, cam, scene, renderer, save, nests, gems, tick, draw, scream, splat, eat, menu, held, keys, city, V, spill, pocket, hud, quake, THREE };
 }
 boot().catch(e => { console.error(e); fail('Could not start. Reload to try again.'); });
 // Installed copy only: keep every file on the phone so the game runs with no signal.

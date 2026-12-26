@@ -29,6 +29,7 @@ Later: make it run well on old tablets, when the code is reworked for different 
 - Static scenery goes through `Mesher`, so it is merged. Stay under about 330 draw calls and 400,000 triangles in the worst view. Scenery more than 880 m away is hidden, so keep `fog` far at about 1000.
 - x runs west to east, z north to south (sea is +z), y is up, metres.
 - Moving platforms: the gull is stuck to them by hand in `gull.js`. Rapier's character controller adds platform speed only some of the time.
+- Leave gaps of at least 2 m between solid things, or none at all: the gull is a ball 0.84 m across and wedges in anything narrower. `gull.free()` is the way out: it runs by itself after 1.4 seconds of flapping and going nowhere, from the button that appears when walking gets nowhere, and from settings.
 - `groundY` (what people walk on), `beach` and `banks` (what the physics uses) and the drawn ground in `scenery` must agree. Change all of them together.
 - Never rename landmark or mission `id`s. Saves use them.
 - No real shop names, brands or logos. Place names are fine.
