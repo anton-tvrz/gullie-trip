@@ -70,7 +70,7 @@ export function traffic(scene, city, world, phys, mats) {
 /* ---------- Starlings ---------- */
 // Thirteen hundred birds in one draw call. Each has a fixed place in a ball; the shader twists, stretches and ripples the ball, so they turn together.
 const PATH = `
-  uniform float t; uniform vec3 c, cv, gull;
+  uniform float t; uniform vec3 c, cv, gull, fog;
   vec3 place(vec4 s, float T) {
     float r = length(s.xyz), a = T * (.5 + .3 * (1. - r)) + s.y * 1.4, k = cos(a), n = sin(a); vec3 p = vec3(s.x * k - s.z * n, s.y, s.x * n + s.z * k);
     p *= vec3(23. + 9. * sin(T * .31), 8. + 4. * sin(T * .43 + 1.), 23. + 9. * cos(T * .27)); p.y += 4. * sin(p.x * .13 + T * 1.1) + 2.4 * sin(p.z * .17 - T * 1.4); p.x += 5. * sin(p.y * .3 + T * .7 + p.z * .05); return p + .7 * sin(T * vec3(2.1, 2.7, 1.9) + s.w * vec3(1., 1.7, 2.3));
@@ -80,12 +80,12 @@ export class Starlings {
     this.home = home; this.c = new V(...home[0]); this.v = new V(); this.in = 0; this.with = 0; this.leg = 1; this.t = 0; const N = 1300, r = rng(8), g = new THREE.InstancedBufferGeometry(), P = [], Q = (...a) => a.forEach(p => P.push(...p));
     Q([0, 0, .5], [-.1, .03, -.1], [.1, .03, -.1], [-.1, .03, -.1], [0, 0, -.52], [.1, .03, -.1]); for (const s of [-1, 1]) Q([s * .06, .03, .16], [s * .62, .03, -.12], [s * .06, .03, -.16]); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     const S = []; while (S.length < N * 4) { const a = [r() * 2 - 1, r() * 2 - 1, r() * 2 - 1]; if (Math.hypot(...a) < 1) S.push(...a, r() * 6.283); } g.setAttribute('s', new THREE.InstancedBufferAttribute(new Float32Array(S), 4)); g.instanceCount = N;
-    this.u = { t: { value: 0 }, c: { value: this.c }, cv: { value: this.v }, gull: { value: new V() } };
+    this.u = { t: { value: 0 }, c: { value: this.c }, cv: { value: this.v }, gull: { value: new V() }, fog: { value: new THREE.Color('#9fc7cc') } };
     this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.DoubleSide, vertexShader: `attribute vec4 s; varying vec3 col; ${PATH}
       void main() {
         vec3 p = place(s, t), q = place(s, t + .07), f = normalize((q - p) / .07 + cv + vec3(.001)), rt = normalize(cross(vec3(0., 1., 0.), f)), up = cross(f, rt), w = c + p, d = w - gull; float l = length(d); w += d / max(l, .01) * max(0., 2.8 - l);
         vec3 b = position; b.y += abs(b.x) * sin(t * 21. + s.w * 9.) * (.55 + .45 * sin(t * 1.3 + s.w)) * 1.1; w += rt * b.x + up * b.y + f * b.z; vec4 e = viewMatrix * vec4(w, 1.);
-        col = mix(mix(vec3(.018, .016, .028), vec3(.05, .09, .085), fract(s.w * 3.7)), vec3(.62, .78, .8), smoothstep(150., 900., -e.z) * .8); gl_Position = projectionMatrix * e; }`,
+        col = mix(mix(vec3(.018, .016, .028), vec3(.05, .09, .085), fract(s.w * 3.7)), fog, smoothstep(150., 900., -e.z) * .8); gl_Position = projectionMatrix * e; }`,
       fragmentShader: 'varying vec3 col; void main() { gl_FragColor = vec4(col, 1.);\n#include <colorspace_fragment>\n}' })); this.m.frustumCulled = false; scene.add(this.m);
   }
   // in: 0 to 1, how much the gull is among them. with: seconds they will go on following it.

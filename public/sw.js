@@ -2,7 +2,7 @@
 // Online: checks for newer game files each time it opens. Offline: uses the saved copy.
 const CACHE = 'gull-trip-1';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'js/main.js', 'js/cities/index.js', 'js/cities/brighton.js', 'js/cities/brighton-pier.js', 'js/cities/brighton-house.js', 'js/cities/brighton-dyke.js', 'js/cities/brighton-missions.js',
-  ...['mesher', 'world', 'physics', 'loot', 'gull', 'people', 'effects', 'audio', 'missions', 'rides', 'screams', 'sea', 'town', 'downs', 'survival'].map(n => `js/engine/${n}.js`),
+  ...['mesher', 'world', 'physics', 'loot', 'gull', 'people', 'effects', 'audio', 'missions', 'rides', 'screams', 'sea', 'town', 'downs', 'survival', 'gang', 'night'].map(n => `js/engine/${n}.js`),
   'vendor/three.module.min.js', 'vendor/three.core.min.js', 'vendor/rapier.mjs', 'fonts/title.woff2', 'fonts/text.woff2', 'fonts/bold.woff2', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));

@@ -108,7 +108,7 @@ export function buildWorld(city, scene, phys, mats) {
       m.at(x, y, z, o.ry || 0, () => { const a = w / 2, b = h / 2, d = .06, U = [u[0], u[1], u[2], u[1], u[2], u[3], u[0], u[3]]; m.quad('sign', [-a, -b, d], [a, -b, d], [a, b, d], [-a, b, d], '#ffffff', U); m.quad('sign', [a, -b, -d], [-a, -b, -d], [-a, b, -d], [a, b, -d], '#ffffff', U); });
     },
     sign(text, x, y, z, w, h, fg, bg) { ctx.board(text, x, y, z, w, h, { fg, bg }); m.at(x, y, z, 0, () => m.box(0, -h / 2, 0, w, h, .1, bg, { ao: 1 })); },
-    bulb(p) { bulbs.push(p); },
+    bulb(p) { bulbs.push(p); }, lamp(x, y, z, ground, wide) { (W.lamps ||= []).push([x, y, z, ground, wide]); },
     // A fairground ride. fn(ride) draws the moving parts and returns what happens each frame: (dt, t) => {}
     ride(o, fn) { const r = new Ride(o); r.tick = fn(r); scene.add(r.build(mats.flat2)); rides.push(r); return r; },
     mover(o) {
@@ -136,14 +136,14 @@ export function buildWorld(city, scene, phys, mats) {
   // Strings of bulbs
   const bm = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.13), new THREE.MeshBasicMaterial({ color: '#fff' }), bulbs.length), M4 = new THREE.Matrix4(), bc = ['#ffd36b', '#ff8fa8', '#8fe0d5', '#fff3c4'].map(c => new THREE.Color(c));
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#4b6a6e' }))); }
-  bulbs.forEach((p, i) => { bm.setMatrixAt(i, M4.makeTranslation(...p)); bm.setColorAt(i, bc[i % 4]); }); scene.add(bm);
+  W.bulbs = bulbs; bulbs.forEach((p, i) => { bm.setMatrixAt(i, M4.makeTranslation(...p)); bm.setColorAt(i, bc[i % 4]); }); scene.add(bm);
 
   sky(scene, city, W); hills(scene, mats, city, phys, W); paragliders(scene, W, phys, mats, city.gliders || []); sea(scene, city, W); windfarm(scene, city, W, phys); traffic(scene, city, W, phys, mats); boats(scene, W, phys, mats, city.fleet || []); W.beach = Object.values((city.beds || []).reduce((o, b) => { const k = Math.floor(b[0] / 50), j = Math.floor(b[2] / 50), q = o[k + '|' + j] ||= { obj: { position: new THREE.Vector3(k * 50 + 25, 0, j * 50 + 25), quaternion: new THREE.Quaternion() }, yaw: 0, turn: 0, beach: true, crew: [] }; q.crew.push([b[0] - k * 50 - 25, b[1], b[2] - j * 50 - 25, ...b.slice(3)]); return o; }, {})); // sunbathers, in 50 m lots
   W.perches = [...rides]; // anything the gull can settle on: fairground rides, and loose paddle boards
 
   let look = 0; W.update = (dt, t, focus) => {
     W.focus = focus;
-    if ((look -= dt) < 0) { look = .4; for (const me of st) { const s = me.geometry.boundingSphere; me.visible = Math.hypot(s.center.x - focus.x, s.center.z - focus.z) - s.radius < 880; } for (const h of W.hills) { const s = h.geometry.boundingSphere; h.visible = Math.hypot(s.center.x - focus.x, s.center.z - focus.z) - s.radius < 1000; } for (const v of movers) if (v.car) v.obj.visible = v.obj.position.distanceTo(focus) < 620; }
+    if ((look -= dt) < 0) { look = .4; for (const me of st) { const s = me.geometry.boundingSphere; me.visible = Math.hypot(s.center.x - focus.x, s.center.z - focus.z) - s.radius < 880; } for (const h of W.hills) { const s = h.geometry.boundingSphere; h.visible = Math.hypot(s.center.x - focus.x, s.center.z - focus.z) - s.radius < 860; } for (const v of movers) if (v.car) v.obj.visible = v.obj.position.distanceTo(focus) < 620; }
     W.farm?.(t); for (const q of rides) { const d = Math.hypot(q.x - focus.x, q.z - focus.z) - q.r; q.mesh.visible = d < 430; if (d < 430) q.update(dt, t, d); } // too small to see beyond that
     for (const v of movers) {
       v.prev.copy(v.obj.position); v.tick(v.obj, t, dt, focus, v); v.delta.copy(v.obj.position).sub(v.prev); if (v.delta.lengthSq() > 25) v.delta.set(0, 0, 0);
@@ -158,11 +158,14 @@ export function buildWorld(city, scene, phys, mats) {
 function sky(scene, city, W) {
   const sun = new THREE.Vector3(...city.sun).normalize();
   const g = new THREE.SphereGeometry(1500, 24, 14), mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: sun } },
+    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sun: { value: sun }, moon: { value: new THREE.Vector3(0, 1, 0) }, low: { value: new THREE.Vector3(1, .86, .72) }, mid: { value: new THREE.Vector3(.56, .82, .93) }, top: { value: new THREE.Vector3(.17, .5, .8) }, n: { value: 0 }, w: { value: 0 } },
     vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 d;uniform vec3 sun;void main(){vec3 n=normalize(d);float h=max(n.y,0.);
-      vec3 c=mix(vec3(1.,.86,.72),vec3(.56,.82,.93),smoothstep(0.,.22,h));c=mix(c,vec3(.17,.5,.8),smoothstep(.15,.85,h));
-      float s=max(dot(n,sun),0.);c+=vec3(1.,.72,.4)*(pow(s,9.)*.28+pow(s,900.)*2.);gl_FragColor=vec4(c,1.);
+    fragmentShader: `varying vec3 d;uniform vec3 sun,moon,low,mid,top;uniform float n,w;float hs(vec3 p){return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.5453);}
+      void main(){vec3 q=normalize(d);float h=max(q.y,0.);
+      vec3 c=mix(low,mid,smoothstep(0.,.22,h));c=mix(c,top,smoothstep(.15,.85,h));
+      float s=max(dot(q,sun),0.);c+=vec3(1.,.72,.4)*(pow(s,9.)*(.28+w*.35)+pow(s,900.)*2.)*(1.-n);
+      if(n>.01){vec3 g=q*95.,i=floor(g),f=fract(g)-.5;float r=hs(i);vec3 o=vec3(hs(i+1.),hs(i+2.),hs(i+3.))-.5;float st=step(.945,r)*smoothstep(.2,.02,length(f-o*.55))*(.35+.65*fract(r*91.));float m=max(dot(q,moon),0.);c+=vec3(.95,.97,1.)*st*n*smoothstep(.02,.2,h)*.9;c+=vec3(.95,.93,.82)*smoothstep(.99905,.99925,m)*n*.95+vec3(.35,.45,.7)*pow(m,60.)*.22*n;}
+      gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
       }`
   });
@@ -176,21 +179,21 @@ function sea(scene, city, W) {
   const g = new THREE.PlaneGeometry(2200, 2200, 140, 140); g.rotateX(-Math.PI / 2); g.translate(0, 0, 1099);
   const sun = new THREE.Vector3(...city.sun).normalize();
   const mat = new THREE.ShaderMaterial({
-    uniforms: { t: { value: 0 }, sun: { value: sun }, end: { value: city.seaEnd }, wide: { value: new THREE.Vector3(-city.widen.from, -city.widen.to, city.widen.by) }, fogC: { value: scene.fog.color }, fogN: { value: scene.fog.near }, fogF: { value: scene.fog.far } },
+    uniforms: { lite: { value: new THREE.Vector3(1, 1, 1) }, spec: { value: new THREE.Vector3(1.4, 1.2, .84) }, t: { value: 0 }, sun: { value: sun }, end: { value: city.seaEnd }, wide: { value: new THREE.Vector3(-city.widen.from, -city.widen.to, city.widen.by) }, fogC: { value: scene.fog.color }, fogN: { value: scene.fog.near }, fogF: { value: scene.fog.far } },
     vertexShader: `uniform float t;varying vec3 w;varying float dist;
       void main(){vec4 p=modelMatrix*vec4(position,1.);float k=smoothstep(30.,110.,p.z);
       p.y+=(sin(p.x*.07+t*.8)*.3+sin(p.z*.11-t*1.1)*.35+sin((p.x+p.z)*.19+t*1.5)*.12)*(.25+k*.75)-.05;w=p.xyz;vec4 v=viewMatrix*p;dist=-v.z;gl_Position=projectionMatrix*v;}`,
-    fragmentShader: `uniform float t,end,fogN,fogF;uniform vec3 sun,fogC,wide;varying vec3 w;varying float dist;
+    fragmentShader: `uniform float t,end,fogN,fogF;uniform vec3 sun,fogC,wide,lite,spec;varying vec3 w;varying float dist;
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       void main(){vec2 p=w.xz;float sz=w.z-smoothstep(wide.x,wide.y,-w.x)*wide.z;float a=n(p*.35+vec2(t*.5,t*.3)),b=n(p*.8-vec2(t*.6,-t*.4)),c=n(p*.09+t*.1);
       vec3 nn=normalize(vec3((a-.5)*.7+(b-.5)*.5,1.6,(b-.5)*.7+(a-.5)*.4));vec3 v=normalize(cameraPosition-w);
       float f=pow(1.-max(dot(nn,v),0.),3.);float sh=w.x<end?smoothstep(36.,120.,sz):.55;
       vec3 col=mix(vec3(.24,.66,.62),vec3(.045,.3,.4),sh);col=mix(col,vec3(.03,.24,.36),smoothstep(120.,400.,w.z)*.7);col+=(c-.5)*.07;
-      col=mix(col,vec3(.68,.85,.9),f*.55);vec3 hv=normalize(sun+v);col+=vec3(1.,.86,.6)*pow(max(dot(nn,hv),0.),140.)*1.4;
+      col=mix(col,vec3(.68,.85,.9),f*.55);vec3 hv=normalize(sun+v);float sp=pow(max(dot(nn,hv),0.),140.);
       if(w.x<end){float e=sz-38.5-sin(w.x*.05+t*.35)*1.6-sin(t*.7+w.x*.013)*2.2;float fm=smoothstep(2.6,0.,abs(e-1.))*step(.32,a+b*.5)+smoothstep(1.4,0.,abs(e-9.-sin(w.x*.03+t*.2)*2.))*step(.62,a)*.7;col=mix(col,vec3(1.),clamp(fm,0.,.92));}
       col=mix(col,vec3(1.),step(.93,a*b*1.35)*.5);
-      col=mix(col,fogC,smoothstep(fogN,fogF,dist));gl_FragColor=vec4(col,1.);
+      col=col*lite+spec*sp;col=mix(col,fogC,smoothstep(fogN,fogF,dist));gl_FragColor=vec4(col,1.);
       #include <colorspace_fragment>
       }`
   });
@@ -202,14 +205,14 @@ function sea(scene, city, W) {
 function windfarm(scene, city, W, phys) {
   const f = city.windfarm; if (!f) return; const r = rng(116), at = [], H = 58, TURN = -.35;
   const mat = new THREE.ShaderMaterial({
-    vertexColors: true, side: THREE.DoubleSide, uniforms: { sun: { value: new THREE.Vector3(...city.sun).normalize() } },
-    vertexShader: 'varying vec3 c,n,far;varying float d;void main(){vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);n=mat3(modelMatrix)*mat3(instanceMatrix)*normal;c=color;far=instanceColor;vec4 v=viewMatrix*p;d=length(v.xyz);gl_Position=projectionMatrix*v;}',
-    fragmentShader: `varying vec3 c,n,far;varying float d;uniform vec3 sun;void main(){vec3 m=normalize(n);if(!gl_FrontFacing)m=-m;
-      vec3 lit=c*(vec3(.5,.58,.66)+vec3(.95,.84,.68)*max(dot(m,sun),0.)*.62);gl_FragColor=vec4(mix(lit,far,smoothstep(150.,780.,d)),1.);
+    vertexColors: true, side: THREE.DoubleSide, uniforms: { sun: { value: new THREE.Vector3(...city.sun).normalize() }, lite: { value: new THREE.Vector3(1, 1, 1) }, fogC: { value: new THREE.Color('#cfe3e2') }, n: { value: 0 } },
+    vertexShader: 'varying vec3 c,nn,far;varying float d;void main(){vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);nn=mat3(modelMatrix)*mat3(instanceMatrix)*normal;c=color;far=instanceColor;vec4 v=viewMatrix*p;d=length(v.xyz);gl_Position=projectionMatrix*v;}',
+    fragmentShader: `varying vec3 c,nn,far;varying float d;uniform vec3 sun,lite,fogC;uniform float n;void main(){vec3 m=normalize(nn);if(!gl_FrontFacing)m=-m;
+      vec3 lit=c*(vec3(.5,.58,.66)+vec3(.95,.84,.68)*max(dot(m,sun),0.)*.62);gl_FragColor=vec4(mix(lit*mix(lite,vec3(1.),.08),mix(far,fogC*.8,min(1.,n*1.2)),smoothstep(150.,780.,d)),1.);
       #include <colorspace_fragment>
       }`
   });
-  const haze = k => new THREE.Color('#7f97a6').lerp(new THREE.Color('#d9d6cc'), k);
+  W.farmMat = mat; const haze = k => new THREE.Color('#7f97a6').lerp(new THREE.Color('#d9d6cc'), k);
   const rows = 8, per = Math.ceil(f.n / rows); for (let i = 0; i < f.n; i++) { const row = Math.floor(i / per), k = (i % per + (row % 2) * .5) / per, d = row / (rows - 1); at.push([f.x0 + (f.x1 - f.x0) * k + d * 130 + r() * 14, f.z0 + (f.z1 - f.z0) * d + r() * 20, d * .62, r() * 6.28, .82 + r() * .1]); }
   const mast = shape(g => { g.cyl(0, -3, 0, 1.7, 9, '#ffcf4a', 8); g.cyl(0, 6, 0, 2.3, .5, '#ffcf4a', 8); g.cyl(0, 6.5, 0, 1.35, H - 6.5, '#ffffff', 10, .85); g.box(0, H - 1.4, 1, 2.6, 2.8, 5.4, '#ffffff', { ao: .9 }); g.box(0, H + 1.4, 2, 3.4, .16, 4.6, '#f2efe6', { ao: 1 }); for (const x of [-1.6, 1.6]) g.box(x, H + 1.5, 2, .1, .7, 4.5, '#ff7a2e'); g.box(0, H + 1.5, 4.2, 3.3, .7, .1, '#ff7a2e'); });
   const blades = shape(g => { for (let i = 0; i < 3; i++) { const a = i * 2.0944, s = Math.sin(a), c = Math.cos(a), P = (l, w) => [s * l + c * w, c * l - s * w, 0]; g.quad('f', P(0, -.9), P(0, .9), P(9, 1.5), P(9, -.7), '#ffffff'); g.quad('f', P(9, -.7), P(9, 1.5), P(25, .3), P(25, -.35), '#ffffff'); } g.ball(0, 0, 0, 1.5, '#ffffff', 8); });

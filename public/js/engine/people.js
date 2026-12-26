@@ -6,7 +6,7 @@ import { LOOT, PRAM, randomKind } from './loot.js';
 import { swell } from './sea.js';
 import { GROUP } from './physics.js';
 
-const MAX = 150, FULL = 40, V = THREE.Vector3, Q = THREE.Quaternion, M = new THREE.Matrix4(), ONE = new V(1, 1, 1), E = new THREE.Euler(), v1 = new V(), v2 = new V(), q1 = new Q(), q2 = new Q(), qy = new Q(), UP = new V(0, 1, 0), va = new V(), vb = new V(), vc = new V(), vd = new V(), ve = new V();
+const MAX = 150, FULL = 35, V = THREE.Vector3, Q = THREE.Quaternion, M = new THREE.Matrix4(), ONE = new V(1, 1, 1), E = new THREE.Euler(), v1 = new V(), v2 = new V(), q1 = new Q(), q2 = new Q(), qy = new Q(), UP = new V(0, 1, 0), va = new V(), vb = new V(), vc = new V(), vd = new V(), ve = new V();
 const SKIN = ['#f6cfae', '#e9b48c', '#c98d62', '#9c6442', '#6f4630', '#f3bfa0'], SHIRT = ['#e2574c', '#3f8fc0', '#efb23c', '#59b0a4', '#f07a97', '#fbf4e2', '#7f6fb5', '#8fc36b', '#e8875b', '#38506b'], LEGS = ['#3b4d66', '#5a6a70', '#d8c39a', '#2d343c', '#8f5a48', '#6d8fa8'], HAIR = ['#3a2a22', '#6b4630', '#b98146', '#e0c07a', '#d9d6d0', '#1f1d22', '#a8492f', '#f07ab0'];
 const pick = a => a[Math.floor(Math.random() * a.length)], rnd = (a, b) => a + Math.random() * (b - a), c = new THREE.Color();
 // Things worn over the top of the ordinary body, for people a mission needs. Drawn round the middle of the chest.
@@ -161,17 +161,17 @@ export class People {
   clearRag(o) { if (o.rag) { o.rag.forEach(b => this.phys.world.removeRigidBody(b)); o.rag = null; } }
 
   update(dt, t, gull, game) {
-    const g = gull.pos; let spawned = 0, about = 0; for (const o of this.list) if (o.alive) about++; if ((this.look3 = (this.look3 || 0) - dt) < 0 || game.fresh) { this.look3 = 1; let n = 0; for (const s of this.spots) if ((s.x - g.x) ** 2 + (s.z - g.z) ** 2 < 15625) n++; this.quota = Math.min(MAX, 12 + n * .38); } // fewer people where there is less room for them
+    const g = gull.pos; let spawned = 0, about = 0; for (const o of this.list) if (o.alive) about++; if ((this.look3 = (this.look3 || 0) - dt) < 0 || game.fresh) { this.look3 = 1; let n = 0; for (const s of this.spots) if ((s.x - g.x) ** 2 + (s.z - g.z) ** 2 < 15625) n++; this.quota = Math.min(MAX, 12 + n * .38) * (1 - (this.night || 0) * .3); } // fewer people where there is less room for them
     this.now = t;
     if ((this.look = (this.look || 0) - dt) < 0) { this.look = .7; for (const [p, n, role] of this.city.regulars || []) { const d = Math.hypot(p[0] - g.x, p[1] - g.z); if (d < 16 || d > 110 || this.list.filter(o => o.alive && o.path === p).length >= n) continue; if (role === 'sup' && this.list.filter(o => o.alive && o.role === 'sup').length >= 6) continue; const o = this.slot(g), k = Math.random(); if (o) { this.fill(o, p, p[0] + (p[2] - p[0]) * k, p[1] + (p[3] - p[1]) * k); if (role) this.equip(o, role); else this.give(o, randomKind()); this.paint(o); } } } // places that always have somebody in them
     if ((this.look2 = (this.look2 || 0) - dt) < 0) { // boats, tour buses and the beach fill up as the gull gets near
       this.look2 = .5; const held = new Map(); const n = [0, 0]; for (const o of this.list) if (o.alive && o.deck) { n[o.deck.b.beach ? 1 : 0]++; let s = held.get(o.deck.b); if (!s) held.set(o.deck.b, s = new Set()); s.add(o.deck.k); }
-      for (const b of this.crews || []) b.off = b.obj.position.distanceTo(g); this.crews?.sort((a, b) => a.off - b.off); for (const b of this.crews || []) { const d = b.off; if (d > (b.beach ? 150 : 128)) continue; const s = held.get(b); b.crew.forEach((spot, k) => { if (n[b.beach ? 1 : 0] >= (b.beach ? 34 : 30) || b.empty?.[k] > t || s?.has(k)) return; if (b.beach) { const e = Math.hypot(b.obj.position.x + spot[0] - g.x, b.obj.position.z + spot[2] - g.z); if (e > 105 || (e < 45 && !game.fresh && t > 3)) return; } n[b.beach ? 1 : 0]++; this.crewUp(b, k, spot, g); }); }
+      for (const b of this.crews || []) b.off = b.obj.position.distanceTo(g); this.crews?.sort((a, b) => a.off - b.off); for (const b of this.crews || []) { const d = b.off; if (d > (b.beach ? 150 : 128) || b.beach && this.night > .55) continue; const s = held.get(b); b.crew.forEach((spot, k) => { if (n[b.beach ? 1 : 0] >= (b.beach ? 34 : 30) || b.empty?.[k] > t || s?.has(k)) return; if (b.beach) { const e = Math.hypot(b.obj.position.x + spot[0] - g.x, b.obj.position.z + spot[2] - g.z); if (e > 105 || (e < 45 && !game.fresh && t > 3)) return; } n[b.beach ? 1 : 0]++; this.crewUp(b, k, spot, g); }); }
     }
     if ((this.sort = (this.sort || 0) - dt) <= 0) { this.sort = .3; this.share(g); }
     for (const o of this.list) {
       if (!o.alive) { if (spawned < 2 && about < this.quota) { about++; spawned++; this.spawn(o, g, game.fresh); } continue; }
-      const dx = g.x - o.pos.x, dz = g.z - o.pos.z, far = Math.hypot(dx, dz); if (far > (o.deck?.b.beach ? 116 : 150) || (o.cop && !o.tag && this.heat < 1 && far > 45)) { this.retire(o); continue; }
+      const dx = g.x - o.pos.x, dz = g.z - o.pos.z, far = Math.hypot(dx, dz); if (far > (o.deck?.b.beach ? this.night > .7 ? 34 : 116 : 150) || (o.cop && !o.tag && this.heat < 1 && far > 45)) { this.retire(o); continue; }
       o.cool = Math.max(0, o.cool - dt); o.startled = Math.max(0, o.startled - dt); o.splatted = Math.max(0, o.splatted - dt); o.under = Math.max(0, o.under - dt); o.timer -= dt;
       if (o.cry > 0 && o.prop) { o.cry -= dt; if (far < 50 && (o.tear = (o.tear || 0) - dt) < 0) { o.tear = .07; const s = Math.random() < .5 ? -1 : 1, p = o.prop.position; this.fx.add(v1.set(p.x + s * .06, p.y + 1.02, p.z), v2.set(s * rnd(.6, 1.5), rnd(1.4, 2.4), rnd(-.5, .5)), '#8fe0f2', .7, [.5, .5, .5], 7); } }
       if (o.rag) { if (o.prop) this.haul(o, dt, t); this.ragdoll(o, dt, game); continue; }

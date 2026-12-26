@@ -78,7 +78,7 @@ export class Mesher {
   walls(mat, x, y, z, w, h, d, col, bay = 3, floor = 3, dark = 0.85) {
     const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2, y1 = y + h;
     const u = Math.max(1, Math.round(w / bay)), v = Math.max(1, Math.round(h / floor)), t = Math.max(1, Math.round(d / bay));
-    const f = n => [0, 0, n, 0, n, v, 0, v];
+    const o = mat === 'facade' ? Math.floor(Math.abs(Math.sin(this.tx * 12.9 + this.tz * 78.2 + x) * 997)) : 0, f = n => { const k = o + n, j = o % 31; return [o, j, k, j, k, v + j, o, v + j]; }; // start the pattern somewhere different on each wall: it looks the same by day, and lights different windows at night
     this.quad(mat, [x0, y, z1], [x1, y, z1], [x1, y1, z1], [x0, y1, z1], col, f(u), dark);
     this.quad(mat, [x1, y, z0], [x0, y, z0], [x0, y1, z0], [x1, y1, z0], col, f(u), dark);
     this.quad(mat, [x1, y, z1], [x1, y, z0], [x1, y1, z0], [x1, y1, z1], col, f(t), dark);
@@ -86,11 +86,11 @@ export class Mesher {
   }
   // Curved window front, bulging towards +z.
   bow(mat, x, y, z, w, h, depth, col, floor = 3) {
-    const n = 5, v = Math.max(1, Math.round(h / floor)), P = [];
+    const n = 5, v = Math.max(1, Math.round(h / floor)), P = [], q = mat === 'facade' ? Math.floor(Math.abs(Math.sin(this.tx * 7.7 + this.tz * 31.3 + x) * 997)) : 0;
     for (let i = 0; i <= n; i++) { const a = Math.PI * i / n; P.push([x - Math.cos(a) * w / 2, z + Math.sin(a) * depth]); }
     for (let i = 0; i < n; i++) {
       const [ax, az] = P[i], [bx, bz] = P[i + 1], win = i > 0 && i < n - 1;
-      this.quad(win ? mat : 'flat', [ax, y, az], [bx, y, bz], [bx, y + h, bz], [ax, y + h, az], col, [0, 0, 1, 0, 1, v, 0, v], 0.85);
+      this.quad(win ? mat : 'flat', [ax, y, az], [bx, y, bz], [bx, y + h, bz], [ax, y + h, az], col, [q + i, 0, q + i + 1, 0, q + i + 1, v, q + i, v], 0.85);
       this.quad('flat', [ax, y + h, az], [bx, y + h, bz], [x, y + h, z], [x, y + h, z], shade(col, 0.9));
     }
   }

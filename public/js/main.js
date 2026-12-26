@@ -1,5 +1,5 @@
 // Gully Raid: starts everything and runs the rules of the game.
-const VERSION = '1.9', DATE = '26 December 2026'; // shown on the start screen. Raise it with every push.
+const VERSION = '2.0', DATE = '26 December 2026'; // shown on the start screen. Raise it with every push.
 const $ = s => document.querySelector(s), bar = p => { $('#bar i').style.width = p + '%'; };
 const fail = m => { const b = $('#start'); b.textContent = m; b.style.fontSize = '20px'; $('#bar').classList.add('done'); };
 
@@ -9,7 +9,7 @@ async function boot() {
   const fonts = Promise.race([Promise.all(['30px Shrikhand', '700 20px "Barlow Semi Condensed"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => { });
   const THREE = await import('three'); bar(25);
   const { makePhysics } = await import('./engine/physics.js'); bar(50); const phys = await makePhysics(); bar(60);
-  const mods = await Promise.all(['world', 'loot', 'gull', 'people', 'effects', 'audio', 'missions', 'screams', 'sea', 'town', 'downs', 'survival'].map(n => import(`./engine/${n}.js`))); const cities = (await import('./cities/index.js')).default; await fonts; bar(75); await new Promise(r => setTimeout(r, 30));
+  const mods = await Promise.all(['world', 'loot', 'gull', 'people', 'effects', 'audio', 'missions', 'screams', 'sea', 'town', 'downs', 'survival', 'gang', 'night'].map(n => import(`./engine/${n}.js`))); const cities = (await import('./cities/index.js')).default; await fonts; bar(75); await new Promise(r => setTimeout(r, 30));
   run(THREE, phys, Object.assign({}, ...mods), cities[0]);
 }
 
@@ -19,7 +19,7 @@ function run(THREE, phys, X, city) {
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.02; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(); scene.fog = new THREE.Fog('#cfe3e2', 170, 1000); scene.background = new THREE.Color('#cfe3e2');
   const cam = new THREE.PerspectiveCamera(62, 1, .3, 2200), sunDir = new V(...city.sun).normalize();
-  scene.add(new THREE.HemisphereLight('#d8efff', '#d9b48c', 1.75)); const sun = new THREE.DirectionalLight('#ffe2b4', 2.7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 260 }); sun.shadow.bias = -.0012; sun.shadow.normalBias = .06; scene.add(sun, sun.target); const fill = new THREE.DirectionalLight('#cfe4ff', .85); fill.position.set(.7, .35, -.8); scene.add(fill);
+  const hemi = new THREE.HemisphereLight('#d8efff', '#d9b48c', 1.75); scene.add(hemi); const sun = new THREE.DirectionalLight('#ffe2b4', 2.7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 260 }); sun.shadow.bias = -.0012; sun.shadow.normalBias = .06; scene.add(sun, sun.target); const fill = new THREE.DirectionalLight('#cfe4ff', .85); fill.position.set(.7, .35, -.8); scene.add(fill);
   const mats = X.makeMaterials(), item = mats.flat2, world = X.buildWorld(city, scene, phys, mats); phys.world.step();
   const loot = new X.LootSystem(scene, phys, item, city), fx = new X.Effects(scene, city), people = new X.People(scene, phys, item, city, loot, fx), gull = new X.Gull(scene, phys, item, city, world), snd = new X.Sound();
   const sp = city.spawn; gull.place(sp.x, sp.y, sp.z, 2.55);
@@ -59,7 +59,7 @@ function run(THREE, phys, X, city) {
     const b = $('#beak'), n = cap(); b.innerHTML = ''; for (let i = 0; i < n; i++) { const s = document.createElement('span'), k = G.carry[i]; if (k) { s.className = 'full'; const im = new Image(); im.src = thumbs[k.kind]; im.alt = k.name; s.append(im); } b.append(s); }
     $('#b-eat').hidden = !G.carry.some(k => X.LOOT[k.kind]?.food); gull.weight = Math.max(0, G.carry.length - 1); people.wary = Math.min(.42, Math.max(0, save.nicks - 8) / 140);
   }
-  const heat = v => { G.heat = Math.min(5, Math.max(0, G.heat + v)); };
+  const heat = v => { G.heat = Math.min(5, Math.max(0, G.heat + (v > 0 ? v * (1 - .35 * (G.night || 0)) : v))); }; // fewer witnesses after dark
   // What this mission is after always fits: something else gets dropped to make room.
   const prize = k => !!k && !!jobs.cur?.cast && k === jobs.cur.kind && !(jobs.cur.on === 'deliver' && G.carry.some(c => c.kind === k)), room = k => G.carry.length < cap() || prize(k);
   function pocket(kind, extra) {
@@ -80,7 +80,7 @@ function run(THREE, phys, X, city) {
   function scream(loud = 1) {
     if (!G.playing) return; const v = nextVoice(); if (wait(v.id) > 0) return; G.screamT = 2.6; G.ready[v.id] = G.t + v.cool; G.last = v.id; draw1(); gull.gape = 1.4; gull.flare = 1; if (snd.a) v.sound(snd); buzz([30, 40, 30, 40, 60]); for (let i = 0; i < 3; i++) fx.ring(gull.pos, gull.yaw, i, v.rings[i % v.rings.length], v.big); G.shake = .35;
     const pos = gull.pos.clone(), around = (r, cops) => people.around(pos, r, cops), { n, say } = v.act({ G, gull, people, world, phys, city, fx, snd, heat, loud, pos, around }); if (n) { toast(say); jobs.emit('scream', { n, voice: v.id, place: placeAt(pos.x, pos.z) }); if (v.id !== 'cackle' && v.id !== 'icecream') for (let i = 0; i < Math.min(5, n); i++) snd.yelp(.32 / (1 + i * .3), .25 + i * .16 + Math.random() * .2); } else if (v.id === 'alarm') toast(say);
-    if (gull.seat) snd.whee(.35); if (!save.held && (G.screams = (G.screams || 0) + 1) === 3) setTimeout(() => toast('Hold Scream to choose one'), 2200);
+    gang.scream(pos); if (gull.seat) snd.whee(.35); if (!save.held && (G.screams = (G.screams || 0) + 1) === 3) setTimeout(() => toast('Hold Scream to choose one'), 2200);
     const top = nests.find(q => Math.hypot(q.w.x - gull.pos.x, q.w.z - gull.pos.z) < 9 && gull.pos.y > q.w.y - 3 && gull.pos.y < q.w.y + 9); if (top) jobs.emit('top', { place: top.l.id });
   }
   function splat() {
@@ -168,8 +168,8 @@ function run(THREE, phys, X, city) {
   // Carrying something near a nest: a pull towards it, and down onto it. Steering hard still wins.
   const homeV = new V();
   function homing() {
-    if (surv.on || gull.mode !== 'fly' || !G.carry.length || jobs.busy || gull.hopT) return null; const f = gull.forward(tv), fx0 = f.x, fz0 = f.z, i = read(); if (i.dive) return null; let best = null, bs = 1e9;
-    for (const n of nests) { const dx = n.w.x - gull.pos.x, dz = n.w.z - gull.pos.z, d = Math.hypot(dx, dz), up = gull.pos.y - n.w.y; if (d > 17 || up < -4 || up > 20) continue; const c = d < 4 ? 1 : (dx * fx0 + dz * fz0) / d; if (c < .35) continue; const k = d * (1 + (1 - c) * 3); if (k < bs) { bs = k; best = n; } }
+    const goals = [...(G.carry.length ? nests : []), ...(room() ? gang.open() : [])]; if (surv.on || gull.mode !== 'fly' || !goals.length || jobs.busy || gull.hopT) return null; const f = gull.forward(tv), fx0 = f.x, fz0 = f.z, i = read(); if (i.dive) return null; let best = null, bs = 1e9;
+    for (const n of goals) { const dx = n.w.x - gull.pos.x, dz = n.w.z - gull.pos.z, d = Math.hypot(dx, dz), up = gull.pos.y - n.w.y; if (d > 17 || up < -4 || up > 20) continue; const c = d < 4 ? 1 : (dx * fx0 + dz * fz0) / d; if (c < .35) continue; const k = d * (1 + (1 - c) * 3); if (k < bs) { bs = k; best = n; } }
     if (!best || !clear(best.w.x, best.w.y + 1.4, best.w.z)) return null; homeV.set(best.w.x, best.w.y + .9, best.w.z); homeV.reach = 12; homeV.pace = homeV.distanceTo(gull.pos) < 11 ? 1.5 : undefined; return homeV;
   }
   // Open windows and doors you can fly through: a little help lining up.
@@ -185,8 +185,15 @@ function run(THREE, phys, X, city) {
   const wake = () => { const n = jobs.sat && save.nests[jobs.sat]; return !!n?.done; };
   const surv = new X.Survival({ scene, city, G, gull, people, snd, fx, save, store, toast, card, buzz, mat: item, rest: wake, lose() { $('#toasts').innerHTML = ''; if (jobs.busy) jobs.stop(); for (const c of G.carry) { gull.carry.remove(c.mesh); if (c.gem) c.gem.out = true; } G.carry = []; G.heat = 0; hud(); }, ouch() { const o = $('#ouch'); o.classList.remove('on'); void o.offsetWidth; o.classList.add('on'); },
     hud(s) { const e = $('#life'); e.hidden = !s.on; $('#ko').classList.toggle('on', s.on && s.ko > 0); $('#b-eat').classList.toggle('need', s.on && s.life <= 60); if (!s.on) return; e.querySelector('i').style.width = s.life + '%'; e.classList.toggle('low', s.life <= 35); e.setAttribute('aria-valuenow', Math.round(s.life)); } });
+  const gang = new X.Gang({ scene, city, G, gull, people, loot, phys, snd, fx, save, store, toast, card, buzz, hud, twig, beam, cap, pocket, surv, mat: item, jobs: () => jobs, room: () => room(), mine: () => { const L = nests.filter(n => save.nests[n.l.id].done); return L.length || jobs.cur?.on !== 'saved' ? L : nests.filter(n => n.l.home); }, quiet: () => G.step < 9 || save.nicks < 6 });
+  const day = new X.Day({ scene, sun, hemi, fill, sunDir, mats, world, city, snd }, save.clock); day.mode = save.day || 'auto'; day.bang = () => { snd.whee(.3); buzz(40); fx.burst(gull.pos, 14, ['#ffd25a', '#ff5f93', '#6fe0ff'], 6, 4, .8); save.cash += 5; toast('Bang! +£5'); jobs.emit('bang'); hud(); }; jobs.isDark = () => day.dark;
+  const wants = () => { const m = jobs.cur; return m?.on === 'bang' ? day.dark ? 'bangs' : 'dark' : m?.dark ? 'dark' : null; };
+  const dayBtn = $('#o-day'), dayName = () => { dayBtn.textContent = 'Time of day: ' + { auto: 'changes', day: 'always day', night: 'always night' }[day.mode]; }; dayBtn.onclick = () => { save.day = day.mode = { auto: 'day', day: 'night', night: 'auto' }[day.mode]; dayName(); store(); }; dayName();
+  const closest = L => L.sort((a, b) => a.w.distanceTo(gull.pos) - b.w.distanceTo(gull.pos))[0]?.w;
+  jobs.where = { mob: () => gang.list.filter(r => r.alive && r.st !== 'out').sort((a, b) => a.pos.distanceTo(gull.pos) - b.pos.distanceTo(gull.pos))[0]?.pos || gang.nests[0].w, mobnest: () => { const L = gang.open().filter(n => !(jobs.st(jobs.cur).set || []).includes(n.id)); return closest(L.length ? L : gang.open()); }, boss: () => gang.kev?.pos || (gang.raided < gang.nests.length ? closest(gang.open().filter(n => !gang.st.raided[n.id])) : gang.nests[0].w), raid: () => gang.raid?.n.w, bangs: () => new V(...city.glowAt).setY(50) };
+  const soon = () => day.hurry ? 'Waiting for it to get dark. Won\'t be long.' : null; jobs.words = { night: soon, bangs: soon, boss: () => gang.kev ? 'Dive into Big Kev three times.' : `${gang.raided} of 5 Mob nests raided. Clean them all out and Big Kev comes looking for you.`, guard: () => gang.raid ? `They're at ${gang.raid.n.l.name}. Knock them down or scream at them.` : null };
   const flock = world.flock = new X.Starlings(scene, city.flock);
-  const wind = gull.wind = new X.Wind(scene, city.winds);
+  const wind = gull.wind = new X.Wind(scene, city.winds); day.streaks = [wind.m.material];
   const nearest = (x, z, r, y) => { let b = null; for (const o of people.list) if (o.alive && !o.rag && o.pos.y < y) { const d = Math.hypot(o.pos.x - x, o.pos.z - z); if (d < r) { r = d; b = o; } } return b; };
   const ringMat = new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), ringGeo = new THREE.RingGeometry(.62, .86, 24); ringGeo.rotateX(-Math.PI / 2); const sight = new THREE.Mesh(ringGeo, ringMat); sight.visible = false; scene.add(sight);
   function bombsight() {
@@ -203,6 +210,7 @@ function run(THREE, phys, X, city) {
     const any = jobs.wants('knock') || jobs.wants('sea'); let best = null; if (gull.mode === 'fly') {
       const f = gull.forward(tv), fx0 = f.x, fz0 = f.z, L = [], seek = (x, y, z, o) => { const dx = x - gull.pos.x, dz = z - gull.pos.z, d = Math.hypot(dx, dz), up = gull.pos.y - y; if (d > 34 || d < .3 || up < -2.5 || up > 30) return; const c = (dx * fx0 + dz * fz0) / d; if (c < .72) return; L.push([d * (1 + (1 - c) * 6) + (o === G.lock ? -6 : 0) + (jobs.cur?.kind && o.kind === jobs.cur.kind ? -9 : 0), o, x, y, z]); };
       for (const o of people.list) if (o.alive && !o.rag && o.state !== 'up') { if (any && (o.cop || !jobs.cur.cop)) seek(o.pos.x, o.pos.y + 1.25, o.pos.z, o); else if (o.kind && room(o.kind) && !(o.brolly && gull.pos.y > o.pos.y + 3.5)) { const p = o.item.position; seek(p.x, p.y + .1, p.z, o); } } for (const l of loot.loose) if (room(l.kind)) seek(l.mesh.position.x, l.mesh.position.y + .3, l.mesh.position.z, l); for (const g of gems) if (g.out && room()) { const p = g.o.position; seek(p.x, p.y + .3, p.z, g); }
+      for (const r of gang.list) if (gang.hot(r) && r.pos.distanceTo(gull.pos) < 30) seek(r.pos.x + r.vel.x * .15, r.pos.y + .1, r.pos.z + r.vel.z * .15, r);
       L.sort((a, b) => a[0] - b[0]); for (const q of L.slice(0, 4)) if (clear(q[2], q[3], q[4])) { best = q[1]; aimV.set(q[2], q[3], q[4]); break; }
     }
     G.lock = best; aimMark.visible = !!best; if (best) { aimMark.position.set(aimV.x, aimV.y + .95 + Math.sin(G.t * 7) * .12, aimV.z); aimMark.rotation.y = G.t * 3; aimMark.scale.setScalar(Math.max(1, aimV.distanceTo(gull.pos) / 13)); }
@@ -259,7 +267,7 @@ function run(THREE, phys, X, city) {
   function strip() { const l = G.step >= 9 ? jobs.label() : null; J.el.hidden = !l; if (!l) return; if (J.b.textContent !== l.name) J.b.textContent = l.name; if (J.s.textContent !== l.right) J.s.textContent = l.right; if (J.t.textContent !== l.say) J.t.textContent = l.say; J.u.style.width = l.frac * 100 + '%'; J.el.classList.toggle('open', l.open); J.el.classList.toggle('clock', l.clock); }
   function drawMini() {
     const g = mini, S = 220, z = 1.15, px = mapImg.X(gull.pos.x), py = mapImg.Z(gull.pos.z); g.fillStyle = '#4fa9ad'; g.fillRect(0, 0, S, S); g.save(); g.translate(S / 2, S / 2); g.scale(z, z); g.translate(-px, -py); g.fillStyle = '#a5c06c'; g.fillRect(-900, -900, mapImg.w + 1800, 902); g.lineCap = g.lineJoin = 'round'; for (const [col, wide, pts] of city.map.north || []) { g.strokeStyle = col; g.lineWidth = wide; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(mapImg.X(p[0]), mapImg.Z(p[1])) : g.moveTo(mapImg.X(p[0]), mapImg.Z(p[1]))); g.stroke(); } g.drawImage(mapImg.canvas, 0, 0);
-    const dot = (x, y, r, c) => { const dx = x - px, dy = y - py, l = Math.hypot(dx, dy), m = 84 / z; if (l > m) { x = px + dx / l * m; y = py + dy / l * m; r *= .75; } g.fillStyle = '#12333b'; g.beginPath(); g.arc(x, y, r + 2, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }; for (const e of gems) if (e.out && e.o.position.distanceTo(gull.pos) < 90) dot(mapImg.X(e.o.position.x), mapImg.Z(e.o.position.z), 5, '#ff5f93'); for (const n of nests) if (Math.abs(n.w.x - gull.pos.x) < 190 && Math.abs(n.w.z - gull.pos.z) < 190 || n === target()) dot(mapImg.X(n.w.x), mapImg.Z(n.w.z), 7, save.nests[n.l.id].done ? '#fff6e1' : '#ffc53a'); if (G.step >= 9 && jobs.spotOn) dot(mapImg.X(jobs.spot.x), mapImg.Z(jobs.spot.z), 7, '#e0392b'); if (G.hawk) dot(mapImg.X(G.hawk.p.x), mapImg.Z(G.hawk.p.z), 7, '#7a3b1c'); g.restore();
+    const dot = (x, y, r, c) => { const dx = x - px, dy = y - py, l = Math.hypot(dx, dy), m = 84 / z; if (l > m) { x = px + dx / l * m; y = py + dy / l * m; r *= .75; } g.fillStyle = '#12333b'; g.beginPath(); g.arc(x, y, r + 2, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }; for (const e of gems) if (e.out && e.o.position.distanceTo(gull.pos) < 90) dot(mapImg.X(e.o.position.x), mapImg.Z(e.o.position.z), 5, '#ff5f93'); for (const n of nests) if (Math.abs(n.w.x - gull.pos.x) < 190 && Math.abs(n.w.z - gull.pos.z) < 190 || n === target()) dot(mapImg.X(n.w.x), mapImg.Z(n.w.z), 7, save.nests[n.l.id].done ? '#fff6e1' : '#ffc53a'); if (G.step >= 9 && jobs.spotOn) dot(mapImg.X(jobs.spot.x), mapImg.Z(jobs.spot.z), 7, '#e0392b'); for (const r of gang.list) if (r.alive && r.pos.distanceTo(gull.pos) < 100) dot(mapImg.X(r.pos.x), mapImg.Z(r.pos.z), r.boss ? 8 : 5, '#a45cff'); for (const n of gang.nests) if (n.stock.length && !n.wait && n.w.distanceTo(gull.pos) < 190) dot(mapImg.X(n.w.x), mapImg.Z(n.w.z), 6, '#6b2bb0'); if (G.hawk) dot(mapImg.X(G.hawk.p.x), mapImg.Z(G.hawk.p.z), 7, '#7a3b1c'); g.restore();
     g.save(); g.translate(S / 2, S / 2); g.rotate(Math.PI - gull.yaw); g.fillStyle = '#ee4f7e'; g.strokeStyle = '#fff6e1'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, -20); g.lineTo(14, 15); g.lineTo(0, 7); g.lineTo(-14, 15); g.closePath(); g.stroke(); g.fill(); g.restore();
   }
   /* ---------- Menu: missions, map, hats and settings ---------- */
@@ -310,7 +318,7 @@ function run(THREE, phys, X, city) {
   /* ---------- Main loop ---------- */
   let last = performance.now(), miniT = 0;
   function tick(dt) {
-    G.t += dt; G.dt = dt; gull.busy = jobs.busy; world.update(dt, G.t, gull.pos); surf.update(dt, G.t, gull); wind.update(dt, cam.position); flock.update(dt, G.t, gull); lift.update(dt, cam.position); const idle = { x: 0, y: 0, flap: false, dive: false }, i = G.playing ? read() : idle; gull.update(dt, i, camYaw + orbit.yaw, G.playing ? aim() : null); if (gull.wingBeat && gull.mode === 'fly') snd.flap(); if (gull.diving && !G.wasDive) snd.whoosh(1); G.wasDive = gull.diving; people.update(dt, G.t, gull, G); G.fresh = G.t < 1.5; loot.update(dt); phys.world.timestep = dt; phys.world.step(); G.screamT = Math.max(0, G.screamT - dt); G.splatT = Math.max(0, G.splatT - dt);
+    G.t += dt; G.dt = dt; gull.busy = jobs.busy; world.update(dt, G.t, gull.pos); surf.update(dt, G.t, gull); wind.update(dt, cam.position); flock.update(dt, G.t, gull); day.update(dt, gull, G.playing ? wants() : null); G.night = people.night = day.n; if (day.said && G.playing) toast(day.said); if ((G.clockT = (G.clockT || 0) + dt) > 10) { G.clockT = 0; save.clock = Math.round(day.p); } lift.update(dt, cam.position); if (G.playing) gang.update(dt, jobs.busy || gull.mode === 'ride' || flock.in > .5 || !!G.room || !!world.byId.pod?.aboard || surv.ko > 0 || gull.hopT > 0); const idle = { x: 0, y: 0, flap: false, dive: false }, i = G.playing ? read() : idle; gull.update(dt, i, camYaw + orbit.yaw, G.playing ? aim() : null); if (gull.wingBeat && gull.mode === 'fly') snd.flap(); if (gull.diving && !G.wasDive) snd.whoosh(1); G.wasDive = gull.diving; people.update(dt, G.t, gull, G); G.fresh = G.t < 1.5; loot.update(dt); phys.world.timestep = dt; phys.world.step(); G.screamT = Math.max(0, G.screamT - dt); G.splatT = Math.max(0, G.splatT - dt);
     if (gull.turbo > 0 && Math.random() < dt * 30) fx.add(gull.pos.clone().add(new V(Math.random() - .5, -.2, Math.random() - .5)), new V(0, .5, 0), ['#ffc53a', '#ee4f7e', '#fff6e1'][Math.floor(Math.random() * 3)], .6, [1, 1, 1], 0); if (G.playing) { rules(dt); if (G.mic && G.mic() > .22) scream(1.3); } fx.update(dt);
   }
   function draw(dt) {
@@ -326,7 +334,7 @@ function run(THREE, phys, X, city) {
   h.onclick = () => { b.onclick(); mode(true); setTimeout(() => toast('Food keeps you going', true), 900); };
   b.onclick = () => { mode(false); snd.start(); snd.squawk(); G.playing = true; gull.yaw = sp.yaw; $('#title').classList.add('gone'); setTimeout(() => $('#title').hidden = true, 500); $('#hud').hidden = false; camYaw = gull.yaw; try { if (!inFrame) { navigator.wakeLock?.request('screen').catch(() => { }); } } catch { } buzz(20); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) snd.a?.suspend(); else if (G.playing) { snd.a?.resume(); last = performance.now(); } });
-  window.__g = { surv, lift, VOICE, choose, pick, nextVoice, jobs, G, gull, people, loot, world, phys, cam, scene, renderer, save, nests, gems, tick, draw, scream, splat, eat, menu, held, keys, city, V, spill, pocket, hud, quake, THREE };
+  window.__g = { day, gang, surv, lift, VOICE, choose, pick, nextVoice, jobs, G, gull, people, loot, world, phys, cam, scene, renderer, save, nests, gems, tick, draw, scream, splat, eat, menu, held, keys, city, V, spill, pocket, hud, quake, THREE };
 }
 boot().catch(e => { console.error(e); fail('Could not start. Reload to try again.'); });
 // Installed copy only: keep every file on the phone so the game runs with no signal.

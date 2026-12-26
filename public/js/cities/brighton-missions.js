@@ -2,17 +2,17 @@
 //
 // Every mission has: id (never rename, saves use it), rank 1 to 5, name, say (the instruction) and pay in pounds.
 // Then one of these:
-//   on: 'nick' | 'splat' | 'knock' | 'sea' | 'scream' | 'deliver' | 'eat' | 'ridden' | 'bump' | 'surf' | 'flock' | 'soar'   with n (how many) and optional
-//       kind, among: [kinds], cop, brolly, hawk, boat, tour, sun, air, min, full   to be choosy about what counts
+//   on: 'nick' | 'splat' | 'knock' | 'sea' | 'scream' | 'deliver' | 'eat' | 'ridden' | 'bump' | 'surf' | 'flock' | 'soar' | 'rival' | 'raid' | 'saved' | 'boss' | 'bang'   with n (how many) and optional
+//       kind, among: [kinds], cop, brolly, hawk, boat, tour, sun, air, dark, min, full   to be choosy about what counts
 //   places: [...] or n + anywhere: true      one at each of several sights (on: may also be 'perch' or 'top')
-//   each: 'ride' | 'voice' + n               n different ones of something
+//   each: 'ride' | 'voice' | 'mob' + n               n different ones of something
 //   run: [[x, y, z], ...] + time             fly through lifebelts in order (size: smaller belts for tight spaces)
 //   rush: [x, y, z] + time + on + n          do something n times against the clock
 //   ride: 'volk' | 'bus' | a fairground ride + secs   stay on it
 //   total: 'nests' | 'treasure' + n
 //   lose: true                               full council alert, then shake it off
 //   turbine: true                            land on a wind turbine
-// at: [x, y, z] or follow: 'tour' | 'flock' | 'air'   where the marker points
+// at: [x, y, z] or follow: 'tour' | 'flock' | 'air' | 'mob' | 'mobnest' | 'raid' | 'boss'   where the marker points
 // cast: [...] puts particular people on their marks while the mission is being tracked.
 // alarm: how much the council alert jumps when you take the thing.
 // since: put a number on any mission added to a rank that is already out in the world, so nobody loses a hat they have won.
@@ -61,6 +61,7 @@ export default [
   { id: 'surf', rank: 2, since: 5, name: 'Hang ten', say: 'Dive into a paddle boarder, land on the empty board and surf 80 metres.', on: 'surf', min: 80, n: 1, pay: 70, at: [-140, 3, 66] },
   { id: 'pram', rank: 2, since: 4, name: 'Like taking candy', say: 'Nick 3 things out of prams. Leave the baby.', on: 'nick', among: ['dummy', 'bear', 'bottle'], n: 3, pay: 60 },
   { id: 'tour', rank: 2, since: 6, name: 'Hop on, nick off', say: 'Nick 4 things from the top deck of an open-top tour bus.', on: 'nick', tour: true, n: 4, pay: 70, follow: 'tour' },
+  { id: 'mugger', rank: 2, since: 8, name: 'Turf war', say: 'Knock 3 of the Kemptown Mob out of the air. They\'re the dark gulls in purple scarves.', on: 'rival', n: 3, pay: 70, follow: 'mob' },
   { id: 'range', rank: 2, since: 3, name: 'Vocal range', say: 'Get a reaction with 5 different screams. Hold Scream to choose one.', on: 'scream', each: 'voice', n: 5, pay: 60 },
   { id: 'loop', rank: 2, since: 3, name: 'Loop the loop', say: 'Stay on the Turbo Coaster for a whole lap, upside down bit included.', ride: 'turbo', secs: 33, pay: 70 },
 
@@ -85,6 +86,8 @@ export default [
   { id: 'call', rank: 3, since: 4, name: 'You\'re breaking up', say: 'Nick 3 phones off people who are still talking on them.', on: 'nick', kind: 'mobile', n: 3, pay: 80 },
   { id: 'pirate', rank: 3, since: 5, name: 'Piracy', say: 'Nick 4 things from people on boats.', on: 'nick', boat: true, n: 4, pay: 90, at: [-180, 3, 160] },
   { id: 'flock', rank: 3, since: 6, name: 'Murmuration', say: 'Fly among the starlings for 15 seconds. Stay with them and they\'ll follow you.', on: 'flock', n: 15, pay: 90, follow: 'flock' },
+  { id: 'raid', rank: 3, since: 8, name: 'Smash and grab', say: 'Clean out 3 different Mob nests. They glow purple. Land, fill your beak and run.', on: 'raid', each: 'mob', n: 3, pay: 120, follow: 'mobnest' },
+  { id: 'night', rank: 3, since: 8, name: 'Night shift', say: 'Nick 5 things after dark.', on: 'nick', dark: true, n: 5, pay: 90 },
   { id: 'soar', rank: 3, since: 7, name: 'Free lift', say: 'Find rising air at Devil\'s Dyke and climb 50 metres without flapping. Circle inside the white streaks.', on: 'soar', min: 50, n: 1, pay: 90, at: [-330, 125, -1020] },
   { id: 'para', rank: 3, since: 7, name: 'Air mail', say: 'Nick 3 things off the paragliders at Devil\'s Dyke.', on: 'nick', air: true, n: 3, pay: 100, follow: 'air' },
   { id: 'dodgem', rank: 3, since: 3, name: 'Road rage', say: 'Land on a dodgem, drive it, and hit 10 others.', on: 'bump', n: 10, pay: 90, at: [-5.8, 9, 192.5] },
@@ -102,6 +105,9 @@ export default [
   { id: 'hawk', rank: 4, name: 'Hawkward', say: 'Make a delivery while the council\'s hawk is after you. It turns up when the alert is nearly full.', on: 'deliver', hawk: true, n: 1, pay: 120 },
   { id: 'rush', rank: 4, name: 'Rush hour', say: 'A train\'s just in. Splat or floor 5 commuters before they get away.', rush: [-109, 14, -246], time: 60, on: ['splat', 'knock'], n: 5, pay: 120, crowd: { path: [-116, -284.5, -62, -284.5, 1], n: 20 } },
   { id: 'wing', rank: 4, since: 7, name: 'Wingman', say: 'Land on top of a paraglider and stay there for 15 seconds.', ride: 'glider', secs: 15, pay: 130 },
+  { id: 'guard', rank: 4, since: 8, name: 'Neighbourhood watch', say: 'The Mob\'s about to raid one of your nests. See them off.', on: 'saved', n: 1, pay: 120, follow: 'raid' },
+  { id: 'boss', rank: 4, since: 8, name: 'Big Kev', say: 'Raid all 5 Mob nests to flush out Big Kev, then dive into him three times.', on: 'boss', n: 1, pay: 250, follow: 'boss' },
+  { id: 'bangs', rank: 4, since: 8, name: 'Bright spark', say: 'Fly through 4 fireworks over the Palace Pier, after dark.', on: 'bang', n: 4, pay: 130, follow: 'bangs' },
   { id: 'cork', rank: 4, name: 'Corkscrew', say: 'Spiral up the i360 and go over the top.', pay: 130, time: 25, run: [...loop(-262, 9, 18, 14, 88, 1.2, 1.75, 11), [-262, 106, 9]] },
   { id: 'choir', rank: 4, name: 'Evensong', say: 'Scream from the top of St Peter\'s, the Clock Tower and the West Pier.', on: 'top', places: ['church', 'clock', 'westpier'], pay: 100 },
 

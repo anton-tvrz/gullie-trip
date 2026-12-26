@@ -5,7 +5,7 @@ Browser game for one phone: a Pixel 10, Chrome, installed to the home screen, of
 ## Layout
 
 - `public/js/main.js`: rules, controls, camera, HUD, map, saving
-- `public/js/engine/`: reusable parts. `mesher` (draws low-poly shapes), `world` (houses, sea, sky, traffic, textures), `physics` (Rapier), `gull` (look and flight), `people` (crowd, patrol, ragdolls), `loot`, `effects`, `audio`, `sea` (boats, surfing, wind streams), `town` (traffic, tour buses, starlings), `downs` (hills, paragliders, rising air), `survival` (life, throwing, being knocked out), `rides` (fairground rides, tracks, seats), `screams` (what each scream sounds like and does)
+- `public/js/engine/`: reusable parts. `mesher` (draws low-poly shapes), `world` (houses, sea, sky, traffic, textures), `physics` (Rapier), `gull` (look and flight), `people` (crowd, patrol, ragdolls), `loot`, `effects`, `audio`, `sea` (boats, surfing, wind streams), `town` (traffic, tour buses, starlings), `downs` (hills, paragliders, rising air), `survival` (life, throwing, being knocked out), `gang` (rival gulls, their nests, the boss), `night` (time of day, lights, fireworks), `rides` (fairground rides, tracks, seats), `screams` (what each scream sounds like and does)
 - `public/js/engine/missions.js`: runs the missions. It knows nothing about Brighton
 - `public/js/cities/`: one file per city, listed in `index.js`, plus that city's missions (`brighton-missions.js`). Brighton also has `brighton-pier.js` (the pier and its rides), `brighton-dyke.js` (the Downs and Devil's Dyke) and `brighton-house.js` (the Upside Down House)
 - `public/sw.js`: offline copy. **A new file must be added to `FILES` here.** Change `CACHE` when anything in `vendor`, `fonts` or `icons` changes.
@@ -17,7 +17,7 @@ Browser game for one phone: a Pixel 10, Chrome, installed to the home screen, of
 3. Done in 1.8: open-top tour buses with tourists to rob on the top deck, a starling flock you can fly in, about four times as many people around you, sunbathers.
 4. Done in 1.9: survival mode, chosen on the start screen, and Devil's Dyke with paragliders and rising air.
 
-All four parts are done. Ideas for later: the hatchling story, other cities, a rival gull gang, day to night.
+All four parts are done. Then in 2.0: the rival gull gang, and day to night. Ideas for later: the hatchling story, other cities.
 
 Later: make it run well on old tablets, when the code is reworked for different platforms. It runs well on the Pixel 10, so build for that.
 
@@ -70,6 +70,21 @@ Seat options: `chase` (camera follows the direction of travel), `steer` (the sti
 - `anger(o)` gives someone and those near them a grudge, so they throw more. Nobody throws during a timed run, on a ride, indoors, in the i360 or among the starlings. People who are laughing, frozen or running from a scream do not throw.
 - Balance, measured with a clumsy test player: about 2 to 7 minutes of non-stop robbing without eating; behaving yourself costs almost nothing. Check it again after changing damage or timing.
 
+## The Kemptown Mob
+
+- `Gang` in `gang.js`: six rival gulls and a boss, all one instanced mesh (the shader flaps the wings). `city.mob` lists their nests, which must be flat bits of roof.
+- States: `roam`, `swoop` (robbing someone), `haul` (taking it home), `sit`, `mug` (after the player), `flee`, `loot` (raiding one of the player's nests), `back` (the boss regrouping), `out` (knocked down).
+- `update(dt, safe)`: while `safe` is true nobody mugs the player (timed runs, rides, indoors, i360, starlings). They never take treasure, or the thing a mission needs.
+- `save.mob` holds `raided`, `truce` and `won`. All nests raided brings the boss; beating him makes a truce, and raiding or hitting them ends it.
+- `jobs.where[name]` gives the marker for a mission's `follow`, and `jobs.words[id]` can replace its instruction while it runs.
+
+## Day and night
+
+- `Day` in `night.js`. `p` is seconds into the round: 480 day, 75 dusk, 210 night, 75 dawn. `n` is how dark it is (0 to 1), `warm` how much sunset. `look()` sets every colour from `TONE`. Tracking a night mission by day winds the clock on to dusk.
+- Lit windows come from the `facade` material's emissive map; the shader switches each pane on or off by its number, and `Mesher.walls` starts the numbering somewhere different on each wall.
+- `ctx.lamp(x, y, z, ground, width)` adds a pool of light and a glow (y null for the pool alone). They are drawn, not real lights. There are only two real extra lights, on the pier and by the gull, and they stay in the scene by day at zero: adding or removing a light rebuilds every shader.
+- A new shader or basic material needs its own night colours, or it will glow in the dark.
+
 ## Upside down
 
 `m.turnOver(x, y, z, fn)` draws whatever fn draws the wrong way up. `city.rooms` lists places with an inside; `flip: true` rolls the camera over while the gull is in there and swaps left and right so the thumb still matches the screen. `city.doors` lists openings the game helps you line up with; a sixth entry can be a function that says whether the door is open. The i360 pod is a mover with a hollow `solid: { parts }`, and its `tick` runs the doors and the lift.
@@ -88,7 +103,7 @@ After changing lifebelts or clocks, fly the run. The current limits are 1.3 to 2
 
 ## Adding a city
 
-Copy `brighton.js`. It exports `groundY`, `rooms`, `doors`, `regulars` (paths that always have people on them), `shore`, `extent`, `beach`, `banks`, `widen`, `windfarm` (leave out if there is none), `fleet`, `winds`, `tours`, `beds`, `flock`, `downs`, `lifts`, `gliders`, `map`, `bounds`, `spawn`, `roads`, `blocks`, `squares`, `paths`, `traffic`, `landmarks` and `scenery`. Each landmark has a nest, a treasure, a one-line joke and a `build` function. The engine expects the sea to the south (+z). Then add a city picker to the title screen.
+Copy `brighton.js`. It exports `groundY`, `rooms`, `doors`, `regulars` (paths that always have people on them), `shore`, `extent`, `beach`, `banks`, `widen`, `windfarm` (leave out if there is none), `fleet`, `winds`, `tours`, `beds`, `flock`, `downs`, `lifts`, `gliders`, `mob`, `glowAt`, `map`, `bounds`, `spawn`, `roads`, `blocks`, `squares`, `paths`, `traffic`, `landmarks` and `scenery`. Each landmark has a nest, a treasure, a one-line joke and a `build` function. The engine expects the sea to the south (+z). Then add a city picker to the title screen.
 
 ## Testing
 

@@ -510,8 +510,13 @@ function scenery(m, ctx) {
   // Street lamps with lights strung between them
   for (let x = -1094; x < 500; x += 24) if (Math.abs(x) > 12 && Math.abs(x + 421) > 5) {
     const TURQ = x < -421 ? HOVE : '#3aa79b'; m.at(x, G, -1, 0, () => { m.cyl(0, 0, 0, .3, .9, TURQ, 6, .2); m.cyl(0, .9, 0, .11, 5.4, TURQ, 6, .08); m.box(0, 5.9, 0, 1.8, .12, .12, TURQ); for (const s of [-.85, .85]) { m.lathe(s, 5.1, 0, [[.12, 0], [.28, .4], [.1, .75], [0, .9]], 6, '#fff3c4', { smooth: false, mat: 'glow' }); } });
-    if (x > -418 && x < 476 && !(x < 12 && x > -24)) ctx.festoon([x, G + 6, -1], [x + 24, G + 6, -1], 1);
+    ctx.lamp(x, G + 5.7, -1, G); if (x > -418 && x < 476 && !(x < 12 && x > -24)) ctx.festoon([x, G + 6, -1], [x + 24, G + 6, -1], 1);
   }
+  // Plainer lamps along the other roads, and pools of light on the prom and the pier
+  const post = (x, z, way) => { m.at(x, G, z, way, () => { m.cyl(0, 0, 0, .1, 5.6, '#38444a', 5, .07); m.beam([0, 5.5, 0], [0, 5.8, 1.5], .09, '#38444a'); m.box(0, 5.62, 1.6, .3, .12, .7, '#fff3c4', { mat: 'glow' }); }); ctx.lamp(x + Math.sin(way) * 1.6, G + 5.5, z + Math.cos(way) * 1.6, G, 15); };
+  for (let x = -1090; x < -130; x += 34) if (Math.abs(x + 620) > 12) post(x, -83.2, 0); for (let x = 70; x < 550; x += 34) post(x, -78, 0);
+  for (let z = -262; z < -20; z += 30) { if (Math.abs(z + 78) > 12) post(-117, z, Math.PI / 2); post(-5, z, Math.PI / 2); post(63, z, -Math.PI / 2); if (z > -205 && Math.abs(z + 78) > 12) post(-628, z, Math.PI / 2); }
+  for (let x = -410; x < 430; x += 22) if (Math.abs(x) > 14 && Math.abs(x + 262) > 20) ctx.lamp(x, null, 5, 1.7, 15); for (let z = 14; z < 112; z += 14) for (const s of [-1, 1]) ctx.lamp(s * 6.5, null, z, 6.4, 12); for (const [x, z] of [[-24, 130], [0, 134], [24, 134], [-26, 158], [0, 158], [26, 158], [-22, 182], [2, 182], [24, 182], [-14, 204], [14, 204]]) ctx.lamp(x, null, z, 6.4, 24);
   for (const [x, z] of [[-83.4, -28], [-63.8, -62], [-44.2, -46], [-24.6, -62], [-63.8, -28]]) ctx.bunting([x - 2.4, 11.5, z], [x + 2.4, 11.5, z + 3]);
   // Trees and a fountain in the gardens
   for (let z = -255; z < -24; z += 13) for (const x of [16, 42]) if (Math.abs(z + 78) > 9 && Math.abs(z + 165) > 9 && r() > .2) m.at(x + r() * 4 - 2, G, z, 0, () => { const s = 1 + r() * .6; m.tree(0, 0, 0, s, ['#6f9b45', '#7fae4c', '#5f8f3e'][Math.floor(r() * 3)]); m.solidCyl(0, 0, 0, .35, 3); m.solidBall(0, 5 * s, 0, 2 * s); });
@@ -549,6 +554,10 @@ function scenery(m, ctx) {
 export default {
   id: 'brighton', name: 'Brighton & Hove', groundY, shore, seaEnd: SEA_END, extent: [-1210, 720],
   beach: [[-1210, -745, WIDE.by], ...[0, 1, 2, 3, 4, 5].map(i => [-745 + i * 5, -740 + i * 5, shore(-742.5 + i * 5)]), [-715, SEA_END, 0]], widen: WIDE, banks: [[-1210, BANK, 7, G - 1.7]],
+  glowAt: [0, 30, 168], // the brightest place in town after dark, and where the fireworks go up
+  mob: [ // the rival gang's nests: flat bits of roof
+    { id: 'steine', name: 'Old Steine roofs', at: [151, 22.6, -56] }, { id: 'parade', name: 'Marine Parade', at: [393, 19.5, -56] }, { id: 'back', name: 'Kemptown back streets', at: [253, 12.7, -108] }, { id: 'dials', name: 'Seven Dials', at: [-187, 15.8, -108] }, { id: 'flats', name: 'Hove flats', at: [-787, 22, -56] }
+  ],
   tours, get beds() { return [...beds, ...picnics]; }, flock: [[-40, 42, 122], [-150, 50, 150], [-285, 38, 116], [-170, 46, 96]], // where the starlings wander
   fleet: [ // kind, middle of its loop, half the loop's width and depth, colour, direction. Kept clear of both piers
     ['yacht', -950, 210, 60, 28, '#f07a97'], ['yacht', -640, 230, 60, 28, '#3f8fc0', -1], ['yacht', -430, 250, 60, 26, '#59b0a4'], ['yacht', 205, 232, 60, 26, '#efb23c', -1], ['yacht', 390, 200, 60, 28, '#e2574c'], ['yacht', -300, 520, 90, 40, '#efb23c'],

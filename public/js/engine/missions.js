@@ -50,12 +50,13 @@ export class Missions {
 
   /* ---------- Something happened ---------- */
   emit(type, e = {}) {
+    e.dark = !!this.isDark?.();
     const c = this.cur; if (type === 'nick' && c?.cast && e.kind === c.kind) { if (c.alarm) this.heat(c.alarm); for (const o of this.mine || []) if (o.alive && !o.rag) { o.state = 'cross'; o.timer = 5; o.fist = 1; } if (c.alarm > 1) this.toast('The minders are after you!', true); }
     for (const m of this.live()) {
       if (!m.on || !(Array.isArray(m.on) ? m.on.includes(type) : m.on === type)) continue;
       if (m.among && !m.among.includes(e.kind)) continue;
       if (m.kind && !(e.kinds ? e.kinds.includes(m.kind) : e.kind === m.kind)) continue;
-      if ((m.cop && !e.cop) || (m.brolly && !e.brolly) || (m.hawk && !e.hawk) || (m.boat && !e.boat) || (m.tour && !e.tour) || (m.sun && !e.sun) || (m.air && !e.air) || (m.full && !e.full) || (m.min && !(e.n >= m.min))) continue;
+      if ((m.cop && !e.cop) || (m.brolly && !e.brolly) || (m.hawk && !e.hawk) || (m.boat && !e.boat) || (m.tour && !e.tour) || (m.sun && !e.sun) || (m.air && !e.air) || (m.dark && !e.dark) || (m.full && !e.full) || (m.min && !(e.n >= m.min))) continue;
       if (m.rush && !(this.busy && this.cur === m)) continue;
       const s = this.st(m);
       if (m.places || m.anywhere || m.each) { const at = m.each ? e[m.each] : e.place; if (!at || (m.places && !m.places.includes(at))) continue; s.set ||= []; if (s.set.includes(at)) continue; s.set.push(at); s.n = s.set.length; } else s.n++;
@@ -120,6 +121,7 @@ export class Missions {
     if (m.ride) { const was = this.vehicle, keep = m.ride === 'bus' && was?.big && was.left > m.secs * 14 && was.obj.position.distanceTo(p) < 170, L = keep ? [was] : this.world.movers.filter(v => m.ride === 'bus' ? v.big && v.left > m.secs * 21 : v.id === m.ride), v = L.reduce((a, b) => !a || b.obj.position.distanceTo(p) < a.obj.position.distanceTo(p) ? b : a, null), q = v?.obj.position; this.vehicle = v; if (q && !(this.gull.mode === 'stand' && this.gull.on && (this.gull.on.big || this.gull.on.id === m.ride))) set(q.x, q.y + (v.top || (m.ride === 'bus' ? 4.6 : 3)), q.z); return; }
     if (m.turbine) { const T = this.world.turbines?.reduce((a, b) => !a || Math.hypot(b.x + 285, b.z - 1080) < Math.hypot(a.x + 285, a.z - 1080) ? b : a, null); if (T) set(T.x, T.y, T.z); return; }
     if (m.places) { const got = this.st(m).set || [], L = m.places.filter(k => !got.includes(k)).map(k => this.nests.find(n => n.l.id === k)); let b = null; for (const n of L) if (!b || n.w.distanceTo(p) < b.w.distanceTo(p)) b = n; if (b) { if (m.on === 'nick') { const l = b.l; if (Math.hypot(l.x - p.x, l.z - p.z) > l.r * .7) set(l.x, this.city.groundY(l.x, l.z) + 5, l.z); } else set(b.w.x, b.w.y, b.w.z); } return; }
+    const at = this.where?.[m.follow]?.(); if (at) { if (at.distanceTo(p) > 9) set(at.x, at.y, at.z); return; }
     const mob = m.follow === 'flock' ? this.world.flock.c : m.follow === 'tour' ? this.world.tours.reduce((a, b) => !a || b.obj.position.distanceTo(p) < a.obj.position.distanceTo(p) ? b : a, null)?.obj.position : m.follow === 'air' ? this.world.gliders.reduce((a, b) => !a || b.obj.position.distanceTo(p) < a.obj.position.distanceTo(p) ? b : a, null)?.obj.position : null; if (mob) { if (mob.distanceTo(p) > 20) set(mob.x, mob.y + (m.follow === 'tour' ? 5 : 0), mob.z); return; }
     if (m.at && Math.hypot(m.at[0] - p.x, m.at[2] - p.z) > 28) set(...m.at);
   }
@@ -138,8 +140,8 @@ export class Missions {
     else if (m.ride) { right = `${Math.floor(k.t || 0)} of ${m.secs} s`; frac = (k.t || 0) / m.secs; }
     else if (m.lose) { right = k.hot ? 'Hide!' : ''; frac = k.hot ? .5 + (4.4 - this.G.heat) / 6 : this.G.heat / 8.8; if (k.hot) say = 'Now shake them off. Each delivery helps.'; }
     else if (m.on === 'deliver' && m.cast && this.G.carry.some(c => c.kind === m.kind)) { right = 'Got it'; frac = .5; say = 'Got it. Now get it to a nest.'; }
-    else if (m.each) { const got = s.set || [], name = k => (m.each === 'ride' ? this.world.rides.find(r => r.id === k) : SCREAMS.find(v => v.id === k))?.name; if (got.length) say = 'So far: ' + got.map(name).join(', ') + '.'; }
+    else if (m.each) { const got = s.set || [], name = k => (m.each === 'mob' ? this.city.mob.find(r => r.id === k) : m.each === 'ride' ? this.world.rides.find(r => r.id === k) : SCREAMS.find(v => v.id === k))?.name; if (got.length) say = 'So far: ' + got.map(name).join(', ') + '.'; }
     else if (m.places) { const got = s.set || []; if (got.length) say = 'Still to do: ' + m.places.filter(p => !got.includes(p)).map(p => this.nests.find(n => n.l.id === p).l.name).join(', ') + '.'; }
-    return { name: m.name, say, right, frac: Math.min(1, Math.max(0, frac)), clock, open: this.fresh > 0 || (this.busy && !!m.rush) || right === 'Got it' };
+    say = this.words?.[m.id]?.() || say; return { name: m.name, say, right, frac: Math.min(1, Math.max(0, frac)), clock, open: this.fresh > 0 || (this.busy && !!m.rush) || right === 'Got it' };
   }
 }

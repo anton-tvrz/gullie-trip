@@ -1,6 +1,6 @@
 # Gully Raid
 
-You are a Brighton seagull. Nick things, take them to nests, claim all 23 landmarks from Brighton Marina to Hove Lagoon, and out to sea. There are 49 missions in five ranks, 18 working rides on the Palace Pier, open-top tour buses to rob, starlings to fly with, paragliders over Devil's Dyke, a survival mode where people throw things back, eight different screams, an Upside Down House you can fly into, and Rampion wind farm turning on the horizon.
+You are a Brighton seagull. Nick things, take them to nests, claim all 23 landmarks from Brighton Marina to Hove Lagoon, and out to sea. There are 55 missions in five ranks, 18 working rides on the Palace Pier, open-top tour buses to rob, starlings to fly with, paragliders over Devil's Dyke, a survival mode where people throw things back, a rival gull gang with nests to raid, day and night, eight different screams, an Upside Down House you can fly into, and Rampion wind farm turning on the horizon.
 
 Plain web files, no build step. Everything the game needs is in `public/`. After the first visit it runs with no internet.
 
@@ -96,8 +96,6 @@ Lifebelt runs can be flown again to beat your best time. To add a mission, copy 
 
 - [ ] Hatchling story: hatch on a roof, get fed, wing exercises, first flight. Unlocks the open city.
 - [ ] More cities. Each one is a single file in `public/js/cities/`.
-- [ ] Rival gull gang with its own nests to raid.
-- [ ] Day to night, with the pier lit up.
 
 ## Credits
 
