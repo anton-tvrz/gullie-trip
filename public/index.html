@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2b8f95">
 <meta name="description" content="Be a Brighton seagull. Nick things. Fill your nests.">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
@@ -51,6 +51,7 @@
     <button id="hard" hidden>Survival mode<small>People throw things. Food keeps you alive.</small></button>
     <div id="bar"><i></i></div>
     <p>Left thumb steers. Hold Flap to climb. Fly into anything to nick it, then take it to a nest.</p>
+    <button id="signin" hidden>Sign in to get updates<small>You can still play without signing in.</small></button>
     <p id="offline" hidden>Saved on this device. It works with no signal.</p>
     <p id="version"></p>
   </div>

@@ -10,6 +10,10 @@ Browser game for one phone: a Pixel 10, Chrome, installed to the home screen, of
 - `public/js/cities/`: one file per city, listed in `index.js`, plus that city's missions (`brighton-missions.js`). Brighton also has `brighton-pier.js` (the pier and its rides), `brighton-dyke.js` (the Downs and Devil's Dyke) and `brighton-house.js` (the Upside Down House)
 - `public/sw.js`: offline copy. **A new file must be added to `FILES` here.** Change `CACHE` when anything in `vendor`, `fonts` or `icons` changes.
 
+## Sign-in for testers
+
+The site may sit behind Cloudflare Access. `sw.js` serves the saved copy whenever the network answers with anything but a page, so a signed-out phone never sees the sign-in page and gets no updates. `main.js` asks for `./?signin` (which `sw.js` leaves alone, along with Cloudflare's own `/cdn-cgi/` addresses); if that is redirected, the start screen shows "Sign in to get updates". Keep `crossorigin="use-credentials"` on the manifest link, or the game cannot be installed from behind the sign-in.
+
 ## What is planned (agreed with Anton, 26 December 2026)
 
 1. Done in 1.6: walk-on i360, easier ride landings, a pull towards nests.

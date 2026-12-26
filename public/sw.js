@@ -8,6 +8,7 @@ self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.o
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (u.searchParams.has('signin') || u.pathname.startsWith('/cdn-cgi/')) return; // straight to the network, so a sign-in page in front of the game can show
   const saved = () => caches.match(e.request, { ignoreSearch: true }).then(r => r || (e.request.mode === 'navigate' ? caches.match('index.html') : undefined));
   const fetchNew = () => fetch(e.request).then(async r => { if (r.ok && r.type === 'basic' && !r.redirected) { const c = await caches.open(CACHE); await c.put(e.request, r.clone()); } return r; });
   if (/\/(vendor|fonts|icons)\//.test(u.pathname)) { e.respondWith(saved().then(r => r || fetchNew())); return; } // big files that never change

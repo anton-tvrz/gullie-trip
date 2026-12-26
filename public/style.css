@@ -21,10 +21,12 @@ h1,h2{font-family:Shrikhand,Georgia,serif;font-weight:400;margin:0}
 .go button:active{transform:translateY(4px);box-shadow:0 2px 0 #a9305a}
 .go p{margin:20px 0 0;color:#fff;font-size:17px;text-shadow:0 1px 5px rgba(9,42,52,.85),0 0 2px rgba(9,42,52,.9)}
 .go #hard{background:var(--ink);box-shadow:0 6px 0 #071c22;font-size:23px;padding:14px 24px 13px;margin-top:18px}.go #hard small{display:block;font:500 16px/1.2 "Barlow Semi Condensed",system-ui,sans-serif;margin-top:5px;color:#cfe3e2}.go #hard:active{box-shadow:0 2px 0 #071c22}
+.go #signin{background:var(--gold);color:var(--ink);box-shadow:0 5px 0 #b98a1d;font-size:20px;padding:12px 20px 11px;margin-top:18px}.go #signin small{display:block;font:500 15px/1.2 "Barlow Semi Condensed",system-ui,sans-serif;margin-top:4px}
 #bar{height:6px;border-radius:3px;background:rgba(255,255,255,.35);margin-top:16px;overflow:hidden}#bar i{display:block;height:100%;width:4%;background:var(--gold);transition:width .3s}
 #bar.done{visibility:hidden}
 #offline{font-weight:700}#offline:not([hidden])+#version{margin-top:4px}
 @media(orientation:landscape) and (max-height:900px){#title{flex-direction:row;align-items:flex-end}.mast{align-self:center}.go{width:44%}.where{margin-top:18px}}
+@media(orientation:landscape) and (max-height:480px){.go:has(#signin:not([hidden])) p:not(#version){display:none}.go #signin{margin-top:14px;font-size:18px;padding:9px 16px 8px}.go:has(#signin:not([hidden])) #bar{display:none}}
 
 @media(orientation:portrait) and (max-height:760px){#title{padding-top:calc(var(--t) + 40px);padding-bottom:calc(var(--b) + 16px)}#title h1{font-size:76px}.where{margin-top:18px;font-size:24px}.go button{font-size:26px;padding:16px 20px 14px}.go #hard{font-size:21px;padding-block:11px 10px;margin-top:14px}.go p{margin-top:12px;font-size:16px}#bar{margin-top:10px}}
 

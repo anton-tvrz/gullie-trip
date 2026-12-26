@@ -1,5 +1,5 @@
 // Gully Raid: starts everything and runs the rules of the game.
-const VERSION = '2.1.1', DATE = '26 December 2026'; // shown on the start screen. Raise it with every push.
+const VERSION = '2.1.2', DATE = '26 December 2026'; // shown on the start screen. Raise it with every push.
 const $ = s => document.querySelector(s), bar = p => { $('#bar i').style.width = p + '%'; };
 const fail = m => { const b = $('#start'); b.textContent = m; b.style.fontSize = '20px'; $('#bar').classList.add('done'); };
 
@@ -359,5 +359,10 @@ function run(THREE, phys, X, city) {
 boot().catch(e => { console.error(e); fail('Could not start. Reload to try again.'); });
 // Installed copy only: keep every file on the phone so the game runs with no signal.
 if (window.top === window && 'serviceWorker' in navigator && window.isSecureContext) {
-  navigator.serviceWorker.register('sw.js').catch(() => { }); navigator.serviceWorker.ready.then(() => { $('#offline').hidden = false; navigator.storage?.persist?.(); }).catch(() => { });
+  navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { }); navigator.serviceWorker.ready.then(() => { $('#offline').hidden = false; navigator.storage?.persist?.(); }).catch(() => { });
+  // Testers only: the site can sit behind a sign-in page (Cloudflare Access). A signed-out phone plays its saved copy and gets no updates, so offer the way in.
+  if (new URLSearchParams(location.search).has('signin')) history.replaceState(null, '', './');
+  const signedOut = () => fetch('./?signin', { method: 'HEAD', redirect: 'manual', cache: 'no-store' }).then(r => { $('#signin').hidden = !(r.type === 'opaqueredirect' || r.status === 401 || r.status === 403); }).catch(() => { $('#signin').hidden = true; });
+  $('#signin').onclick = () => { location.href = './?signin'; };
+  signedOut(); addEventListener('online', signedOut);
 }
