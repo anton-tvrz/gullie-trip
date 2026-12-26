@@ -111,7 +111,7 @@ export function buildWorld(city, scene, phys, mats) {
     mover(o) {
       const g = new Mesher(1e6); o.make(g); const obj = g.group(mats); obj.position.set(o.x || 0, o.y || 0, o.z || 0); scene.add(obj);
       const mv = { obj, tick: o.tick, id: o.id, prev: obj.position.clone(), delta: new THREE.Vector3() };
-      if (o.solid) mv.body = phys.kinematic(o.solid, obj.position);
+      if (o.solid) mv.body = phys.kinematic(o.solid, obj.position); if (o.door) { const k = new Mesher(1e6); o.door(k); mv.door = k.group(mats); obj.add(mv.door); }
       movers.push(mv); if (o.id) byId[o.id] = mv; return mv;
     },
     house(x, z, w, d, ry, style) { house(m, r, city, x, z, w, d, ry, style); },
@@ -141,7 +141,7 @@ export function buildWorld(city, scene, phys, mats) {
     if ((look -= dt) < 0) { look = .4; for (const me of st) { const s = me.geometry.boundingSphere; me.visible = Math.hypot(s.center.x - focus.x, s.center.z - focus.z) - s.radius < 880; } for (const v of movers) if (v.car) v.obj.visible = v.obj.position.distanceTo(focus) < 620; }
     W.farm?.(t); for (const q of rides) { const d = Math.hypot(q.x - focus.x, q.z - focus.z) - q.r; q.mesh.visible = d < 430; if (d < 430) q.update(dt, t, d); } // too small to see beyond that
     for (const v of movers) {
-      v.prev.copy(v.obj.position); v.tick(v.obj, t, dt); v.delta.copy(v.obj.position).sub(v.prev); if (v.delta.lengthSq() > 25) v.delta.set(0, 0, 0);
+      v.prev.copy(v.obj.position); v.tick(v.obj, t, dt, focus, v); v.delta.copy(v.obj.position).sub(v.prev); if (v.delta.lengthSq() > 25) v.delta.set(0, 0, 0);
       if (v.body) phys.moveKinematic(v.body, v.obj.position, v.obj.quaternion);
     }
     W.sea.material.uniforms.t.value = t; W.sea.position.x = Math.round(focus.x / 20) * 20; W.sea.position.z = Math.max(0, Math.round((focus.z - 1000) / 20) * 20);

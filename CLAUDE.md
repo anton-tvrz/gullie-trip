@@ -10,6 +10,15 @@ Browser game for one phone: a Pixel 10, Chrome, installed to the home screen, of
 - `public/js/cities/`: one file per city, listed in `index.js`, plus that city's missions (`brighton-missions.js`). Brighton also has `brighton-pier.js` (the pier and its rides) and `brighton-house.js` (the Upside Down House)
 - `public/sw.js`: offline copy. **A new file must be added to `FILES` here.** Change `CACHE` when anything in `vendor`, `fonts` or `icons` changes.
 
+## What is planned (agreed with Anton, 26 December 2026)
+
+1. Done in 1.6: walk-on i360, easier ride landings, a pull towards nests.
+2. Sea: better boats of several kinds with people on them, surfing on a stolen paddle board, a nest at Rampion, wind currents to get there faster.
+3. Town: open-top hop-on hop-off tour buses with tourists to rob on the top deck, a starling flock over the pier that you can fly in, more people on the streets and beaches.
+4. Survival mode, chosen on the start screen: people throw things, hits cost life points, food restores them. Out of life means losing what you carry, then waking at home or where you fell (Anton is happy with either). Devil's Dyke: paragliders and rising air, about a minute's flight away.
+
+Later: make it run well on old tablets, when the code is reworked for different platforms. It runs well on the Pixel 10, so build for that.
+
 ## Rules
 
 - Raise `VERSION` (and `DATE`) at the top of `main.js` with every push. It is on the start screen, so Anton can see whether a phone or tablet has updated.
@@ -29,7 +38,7 @@ Seat options: `chase` (camera follows the direction of travel), `steer` (the sti
 
 ## Upside down
 
-`m.turnOver(x, y, z, fn)` draws whatever fn draws the wrong way up. `city.rooms` lists places with an inside; `flip: true` rolls the camera over while the gull is in there and swaps left and right so the thumb still matches the screen. `city.doors` lists openings the game helps you line up with.
+`m.turnOver(x, y, z, fn)` draws whatever fn draws the wrong way up. `city.rooms` lists places with an inside; `flip: true` rolls the camera over while the gull is in there and swaps left and right so the thumb still matches the screen. `city.doors` lists openings the game helps you line up with; a sixth entry can be a function that says whether the door is open. The i360 pod is a mover with a hollow `solid: { parts }`, and its `tick` runs the doors and the lift.
 
 ## People with a job to do
 

@@ -103,14 +103,14 @@ export class Gull {
     if (this.pos.y < .42 && this.city.groundY(this.pos.x, this.pos.z) < 0) { if (this.mode === 'fly') { this.splashed = Math.max(1, -this.vel.y); this.mode = 'float'; this.speed *= .3; this.vel.y = 0; } this.pos.y = .42 + Math.sin(this.t * 1.8) * .07; } else if (this.mode === 'float' && this.city.groundY(this.pos.x, this.pos.z) >= -.1) this.mode = 'stand';
     this.body.setNextKinematicTranslation(this.pos);
     if (this.mode !== 'fly') { const h = this.phys.cast(this.pos, { x: 0, y: -1, z: 0 }, 1.2); this.on = null; if (h) { const o = this.phys.owners.get(h.collider.handle); if (o !== undefined) this.on = this.world.movers.find(v => v.body && v.body.handle === o) || null; } } else this.on = null;
-    if (!flap && !this.stun && !this.hopT && !this.busy && this.mode !== 'float') this.board();
+    if ((!flap || this.mode === 'fly' && this.vel.y < 4) && !this.stun && !this.hopT && !this.busy && !this.homing && !this.diving && this.mode !== 'float') this.board();
     this.animate(dt, flap, sx, sy);
   }
 
   /* ---------- Fairground rides: land on a seat, hold tight, flap to leave ---------- */
   board() {
-    const p = this.pos, fly = this.mode === 'fly'; let best = null, bd = 9; for (const r of this.world.rides) if (r.mesh.visible && Math.hypot(r.x - p.x, r.z - p.z) < r.r + 4) for (const s of r.seats) { const d = tmp.copy(s.p).applyMatrix4(s.bone.matrixWorld).distanceTo(p); if (d < (fly ? s.r : .95) && d < bd) { best = s; bd = d; } }
-    if (!best) return; this.seat = best; this.boarded = best; this.mode = 'ride'; this.on = null; this.hop = 1; this.twist = 0; this.chase = null; this.from.copy(p); this.rv.copy(this.vel); this.bank = this.pitch = 0; this.diving = false;
+    const p = this.pos, fly = this.mode === 'fly'; let best = null, bd = 9; for (const r of this.world.rides) if (r.mesh.visible && Math.hypot(r.x - p.x, r.z - p.z) < r.r + 4) for (const s of r.seats) { const d = tmp.copy(s.p).applyMatrix4(s.bone.matrixWorld).distanceTo(p); if (d > bd || p.y < tmp.y - 1.8) continue; const to = d < 1.1 ? 1 : ((tmp.x - p.x) * Math.sin(this.yaw) + (tmp.z - p.z) * Math.cos(this.yaw)) / d; if (d < (fly ? (to > 0 ? 3.9 : 2) : this.speed > 1 && to > .6 ? 2.3 : 1.1)) { best = s; bd = d; } } // a generous catch: rides move, and thumbs are clumsy
+    if (!best) return; this.seat = best; this.boarded = best; this.mode = 'ride'; this.held = true; this.on = null; this.hop = 1; this.twist = 0; this.chase = null; this.from.copy(p); this.rv.copy(this.vel); this.bank = this.pitch = 0; this.diving = false;
     const c = best.ride.cam?.yaw, e = best.bone.matrixWorld.elements; this.film = c === 'seat' ? Math.atan2(e[8], e[10]) + best.yaw : typeof c === 'number' ? c : null;
   }
   getOff() { if (this.seat) { this.seat.ride.input = null; this.seat = null; } if (this.mode === 'ride') this.mode = 'fly'; }
@@ -120,7 +120,8 @@ export class Gull {
     if (this.pos.y < s.ride.y - 3) { this.pos.copy(was); this.getOff(); this.speed = 7; this.vel.set(0, 7, 0); this.hopT = 1; this.took = true; this.flapT = 0; this.body.setNextKinematicTranslation(this.pos); return; } // the end of the slide: the mat has gone, the gull stays
     tmp.copy(this.pos).sub(was).divideScalar(Math.max(.004, dt)); if (tmp.lengthSq() < 2500) this.rv.lerp(tmp, Math.min(1, dt * 14)); this.vel.copy(this.rv); this.speed = this.rv.length(); this.upY = tmp.set(0, 1, 0).applyQuaternion(this.q).y; tmp.set(0, 0, 1).applyQuaternion(this.q); if (Math.hypot(tmp.x, tmp.z) > .4) this.yaw = Math.atan2(tmp.x, tmp.z);
     const h = Math.hypot(this.rv.x, this.rv.z); if (s.chase && this.upY > .35 && h > .9) this.chase = Math.atan2(this.rv.x, this.rv.z); if (this.upY < .3 || (this.rv.y < -5 && h > 2)) { this.flare = Math.max(this.flare || 0, .15); this.gape = Math.max(this.gape, .7); }
-    if (inp.flap || this.stun) { const y = this.stun || this.upY < 0 ? -3 : Math.max(6.5, this.rv.y * .6 + 4); if (h > 3) this.yaw = Math.atan2(this.rv.x, this.rv.z); this.getOff(); this.speed = THREE.MathUtils.clamp(h, 7, 24); this.vel.y = y; this.hopT = 1; this.took = true; this.flapT = 0; }
+    if (!inp.flap) this.held = false; // landing with Flap still down does not throw you straight off again
+    if (inp.flap && !this.held || this.stun) { const y = this.stun || this.upY < 0 ? -3 : Math.max(6.5, this.rv.y * .6 + 4); if (h > 3) this.yaw = Math.atan2(this.rv.x, this.rv.z); this.getOff(); this.speed = THREE.MathUtils.clamp(h, 7, 24); this.vel.y = y; this.hopT = 1.8; this.took = true; this.flapT = 0; }
     this.body.setNextKinematicTranslation(this.pos); this.animate(dt, false, 0, 0);
   }
 

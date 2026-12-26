@@ -70,6 +70,10 @@ Most people carry something. Some are busier than others:
 - **People on the phone**, mid-call
 - **People eating ice cream** or candy floss
 
+## The i360
+
+The pod waits at the bottom with its door open, on the beach side. Walk in up the ramp and it takes you to the top in 15 seconds. The door opens up there too: fly out, or stay for the ride down.
+
 ## On the pier
 
 Gallopers, Air Race, Fantasia, Dragon Fly, Cup 'n' Saucer, Helter Skelter, i220, Galaxia, Air Balloons, Horror Hotel, Sky Surge, Pirate Boat, Dodgems, Twister, Turbo Coaster, Wild River, Waltzer, Crazy Mouse.

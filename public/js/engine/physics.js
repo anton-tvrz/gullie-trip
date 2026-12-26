@@ -17,6 +17,7 @@ export async function makePhysics() {
   };
   P.kinematic = (o, pos, quat) => {
     const b = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(pos.x, pos.y, pos.z)); if (quat) b.setRotation(quat, true);
+    if (o.parts) { b.named = {}; for (const q of o.parts) { const e = q.r ? RAPIER.ColliderDesc.cylinder(q.h / 2, q.r) : RAPIER.ColliderDesc.cuboid(q.w / 2, q.h / 2, q.d / 2).setRotation(yq(q.ry || 0)), c = world.createCollider(e.setTranslation(q.x || 0, q.y + q.h / 2, q.z || 0).setCollisionGroups(sg), b); P.owners.set(c.handle, b.handle); if (q.name) b.named[q.name] = c; } return b; } // hollow things: a floor, walls and a roof
     const h = o.h, d = o.r ? RAPIER.ColliderDesc.cylinder(h / 2, o.r) : RAPIER.ColliderDesc.cuboid(o.w / 2, h / 2, o.d / 2);
     const c = world.createCollider(d.setTranslation(0, h / 2 + (o.y || 0), 0).setCollisionGroups(sg), b); P.owners.set(c.handle, b.handle); b.colliderHandle = c.handle; return b;
   };

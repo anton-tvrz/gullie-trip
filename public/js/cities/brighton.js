@@ -28,6 +28,8 @@ const onion = (r, h) => [[r * .7, 0], [r * .95, h * .12], [r, h * .27], [r * .9,
 // Lanes for paddle boarders, past the end of the groynes and clear of both piers
 const water = [-1080, -1000, -920, -840, -640, -560, -480, -400, -220, -150, -80, 30, 100, 180, 260, 340].map((x, i) => { const z = 66 + Math.max(shore(x), shore(x + 55)) + (i % 3) * 3; return [[x, z, x + 55, z, 1, .13], 2, 'sup']; });
 
+const lift = { y: 2.95, open: true }; // the i360 pod: where it is, and whether you can walk in
+
 /* ---------- Landmarks ---------- */
 const landmarks = [
   {
@@ -88,14 +90,31 @@ const landmarks = [
     nest: [4.6, 2.8, 0], nestOn: 'pod', treasure: { model: 'drone', name: 'Lost camera drone', orbit: [-262, 52, 9, 17, .22] },
     build(m, ctx) {
       m.at(-262, 1.7, 9, 0, () => {
-        m.box(0, 0, 0, 34, 4.4, 13, '#dfe5e4', { top: '#c7b08c', solid: true }); m.walls('glass', 0, .3, 0, 34.1, 3.8, 13.1, '#a8ccd2', 3, 3.8);
-        m.lathe(0, 4.4, 0, [[1.7, 0], [1.6, 60], [1.35, 90], [.5, 94], [0, 95]], 14, '#cfd8da'); m.solidCyl(0, 4.4, 0, 1.7, 90);
-        for (const s of [-1, 1]) { m.cyl(s * 13, 4.4, 3, 1.8, 3, WHITE, 8, 1.8, { solid: true }); m.lathe(s * 13, 7.4, 3, onion(1.9, 2.8), 8, TURQ); }
+        for (const s of [-1, 1]) { m.box(s * 13.2, 0, 0, 8.6, 4.4, 13, '#dfe5e4', { top: '#c7b08c', solid: true }); m.walls('glass', s * 13.2, .3, 0, 8.7, 3.8, 13.1, '#a8ccd2', 3, 3.8); m.cyl(s * 13, 4.4, 3, 1.8, 3, WHITE, 8, 1.8, { solid: true }); m.lathe(s * 13, 7.4, 3, onion(1.9, 2.8), 8, TURQ); }
+        m.lathe(0, 0, 0, [[1.7, 0], [1.6, 64], [1.35, 94], [.5, 98], [0, 99]], 14, '#cfd8da'); m.solidCyl(0, 0, 0, 1.7, 94); m.cyl(0, 0, 0, 8.4, .04, '#59636c', 28); m.box(0, -1.5, 9.75, 8.4, 1.84, 4.1, '#c9a27a', { top: '#d8b48a', solid: true }); for (let i = 0; i < 6; i++) { const z0 = 11.8 + i * .65, y0 = .34 - i * .185, z1 = z0 + .65, y1 = y0 - .185; m.quad('flat2', [-4.2, y0, z0], [-4.2, y1, z1], [4.2, y1, z1], [4.2, y0, z0], i % 2 ? '#d8b48a' : '#cda67c'); } m.solids.push({ t: 'ramp', p: [-262, 2.04, 20.8], a: Math.atan(.185 / .65), len: 4.4, w: 4.2 }); m.box(0, .34, 8.4, 4.4, .03, 1, '#efb23c'); for (const s of [-1, 1]) { m.beam([s * 4.1, .3, 8], [s * 4.1, 1.4, 8], .1, TURQ); m.beam([s * 4.1, .3, 11.6], [s * 4.1, 1.4, 11.6], .1, TURQ); m.beam([s * 4.1, 1.4, 8], [s * 4.1, 1.4, 11.6], .1, TURQ); }
+        m.at(13.2, 0, 6.62, 0, () => ctx.board('WALK ON, FLY OFF', 0, 2.3, .02, 7, .95, { fg: '#fffaf0', bg: '#27408f', line: '#efb23c' }));
       });
+      // The pod. It waits at the bottom with its door open, goes up once you are inside, and comes back down for you.
+      const N = 32, W = k => (k - .5) / N * 6.2832, ring = (g, k, L) => { for (let i = 0; i < L.length - 1; i++) { const [r0, y0, c] = L[i], [r1, y1] = L[i + 1], a = W(k), b = W(k + 1); if (c) g.quad('flat2', [Math.sin(a) * r0, y0, Math.cos(a) * r0], [Math.sin(b) * r0, y0, Math.cos(b) * r0], [Math.sin(b) * r1, y1, Math.cos(b) * r1], [Math.sin(a) * r1, y1, Math.cos(a) * r1], c); } }, bar = (g, k, c) => g.beam([Math.sin(W(k)) * 8.02, .1, Math.cos(W(k)) * 8.02], [Math.sin(W(k)) * 7.42, 2.15, Math.cos(W(k)) * 7.42], .07, c);
+      const isDoor = k => k < 2 || k > N - 2, wall = [[7.4, -1.05, '#dce6e8'], [8.1, -.2, '#dce6e8'], [8.05, .1, '#dce6e8']]; let st = 'dock', T = 0, u = 0, slide = 1;
       ctx.mover({
-        id: 'pod', make: g => {
-          g.lathe(0, 0, 0, [[1.9, -1.6], [5, -2.2], [7.5, -.9], [8.1, .3]], 24, '#dce6e8'); g.lathe(0, 0, 0, [[8.1, .3], [7.2, 1.7], [5.6, 2.5]], 24, '#7fb3c2', { mat: 'glass' }); g.lathe(0, 0, 0, [[5.6, 2.5], [3, 2.8], [1.9, 2.8]], 24, '#e6eced');
-        }, x: -262, y: 14, z: 9, solid: { r: 7.6, h: 4.6, y: -2 }, tick(o, t) { o.position.y = 46 - Math.cos(t * .1) * 34; }
+        id: 'pod', x: -262, y: lift.y, z: 9, make: g => {
+          g.lathe(0, 0, 0, [[0, -1.2], [6.4, -1.22], [7.4, -1.05]], 32, '#b9c6ca', { mat: 'flat2' }); g.cyl(0, -.95, 0, 7.6, .05, '#c9a27a', 32); g.cyl(0, -.9, 0, 2.6, .03, '#59636c', 20); g.lathe(0, 0, 0, [[7.3, 2.08], [6.2, 2.5], [1.75, 2.6]], 32, '#f3ecdc', { mat: 'room' }); g.lathe(0, 0, 0, [[5.3, 2.5], [4.9, 2.52]], 32, '#fff3c4', { mat: 'glow' });
+          for (let k = 0; k < N; k++) { if (!isDoor(k)) { ring(g, k, wall); if (k % 2) bar(g, k, '#eef4f5'); } ring(g, k, [[7.4, 2.1, '#3f6f80'], [7.45, 2.35, '#e6eced'], [6.4, 2.7, k % 2 ? '#e6eced' : '#dce6e8'], [1.8, 2.8]]); } for (const k of [-1, 2]) bar(g, k, '#efb23c');
+          [[3.6, .4, '#f07a97'], [5.9, 1.3, '#59b0a4'], [5.7, 2.2, '#efb23c'], [5.9, 4.4, '#7f6fb5'], [5.6, 5.5, '#e2574c'], [6, 5.8, '#3f8fc0']].forEach(([r, a, c], i) => { a += Math.PI; const x = Math.sin(a) * r, z = Math.cos(a) * r, h = i === 5 ? .7 : 1; g.at(x, -.88, z, a, () => { for (const s of [-1, 1]) g.cyl(s * .1, 0, 0, .08, .7 * h, '#38506b', 5); g.cyl(0, .68 * h, 0, .24, .6 * h, c, 7, .17); g.ball(0, 1.5 * h, 0, .17, i % 2 ? '#f3bfa0' : '#8d5a3c', 8); g.ball(0, 1.56 * h, -.03, .175, ['#5b3526', '#e8c15a', '#2b2320'][i % 3], 7, .8); for (const s of [-1, 1]) g.beam([s * .24, 1.2 * h, 0], [s * .3, .95 * h, .3], .08, c); }); });
+        },
+        door: g => { for (const k of [-1, 0, 1]) ring(g, k, [[7.3, -.9, '#f6dfa0'], [7.88, -.2, '#f6dfa0'], [7.84, .1, null], [7.3, 2, '#efb23c'], [7.25, 2.1]]); bar(g, .5, '#efb23c'); },
+        solid: { parts: [{ r: 7.5, h: .3, y: -1.2 }, { r: 6.9, h: .6, y: 2.15 }, ...[...Array(N).keys()].filter(k => !isDoor(k)).map(k => { const a = k / N * 6.2832; return { x: Math.sin(a) * 7.9, z: Math.cos(a) * 7.9, y: -.9, w: 1.62, h: 3.1, d: .4, ry: a }; }), { name: 'door', x: 0, z: 7.85, y: -.9, w: 4.8, h: 3.1, d: .4 }] },
+        tick(o, t, dt, p, me) {
+          const d = Math.hypot(p.x + 262, p.z - 9), rel = p.y - o.position.y, aboard = d < 7.1 && rel > -1 && rel < 2.2, waiting = d < 45 && p.y < 30, open = st === 'dock' || st === 'top'; slide = Math.max(0, Math.min(1, slide + (open ? dt : -dt) * 1.4)); T += dt;
+          if (st === 'dock') { u = 0; if (!aboard && d < 60) T = Math.min(T, 1); if (aboard ? T > 2.4 : T > 14) { st = 'shut'; T = 0; } }
+          else if (st === 'shut') { if (slide <= 0) { st = aboard || !waiting ? 'up' : 'dock'; T = 0; } }
+          else if (st === 'up') { u += dt / 15; if (u >= 1) { u = 1; st = 'top'; T = 0; } }
+          else if (st === 'top') { if (T > (aboard ? 14 : waiting ? 2 : 9)) { st = 'close'; T = 0; } }
+          else if (st === 'close') { if (slide <= 0) st = 'down'; }
+          else if (!(d < 8.8 && rel < -1 && rel > -5)) { u -= dt / 11; if (u <= 0) { u = 0; st = 'dock'; T = 0; } } // stops if there is a gull underneath
+          lift.y = o.position.y = 2.95 + 77 * u * u * (3 - 2 * u); lift.open = st === 'dock' && slide > .8; me.phase = st; me.aboard = aboard; me.door.rotation.y = slide * .62; me.body.named.door.setEnabled(slide < .45);
+        }
       });
     }
   },
@@ -415,7 +434,7 @@ const squares = [ // lawns with terraces round them
 
 /* ---------- Where people walk: x0, z0, x1, z1, how busy, fixed height ---------- */
 const paths = [
-  [-1100, -2.4, -425, -2.4, 1.6], [-417, -2.4, 500, -2.4, 3], [-420, 7, -362, 7, 3], [-344, 7, -282, 7, 3], [-221, 7, -30, 7, 3], [-364, 18, -221, 18, 2], [60, 8, 430, 8, 1.2], [-706, 11, -440, 11, 1.8], [-742, 40.5, -708, 13, 1], [-1100, 41, -742, 41, 1.6], [-748, 32, -800, 32, 1], [-880, 8.6, -825, 8.6, 1.4], [-900, 10, -900, 36, 1.4], [-880, 10, -880, 36, 1.4], [-1080, 37.6, -980, 37.6, 2], [-1004, 12.4, -1004, 36, 1.5], [-706, 21, -600, 21, 1], [-420, 22, -24, 23, 1.5], [24, 26, 420, 26, .8], [-560, 22, -440, 22, 1],
+  [-1100, -2.4, -425, -2.4, 1.6], [-417, -2.4, 500, -2.4, 3], [-420, 7, -362, 7, 3], [-344, 7, -282, 7, 3], [-221, 7, -30, 7, 3], [-364, 24, -221, 24, 1.4], [60, 8, 430, 8, 1.2], [-706, 11, -440, 11, 1.8], [-742, 40.5, -708, 13, 1], [-1100, 41, -742, 41, 1.6], [-748, 32, -800, 32, 1], [-880, 8.6, -825, 8.6, 1.4], [-900, 10, -900, 36, 1.4], [-880, 10, -880, 36, 1.4], [-1080, 37.6, -980, 37.6, 2], [-1004, 12.4, -1004, 36, 1.5], [-706, 21, -600, 21, 1], [-420, 22, -24, 23, 1.5], [24, 26, 420, 26, .8], [-560, 22, -440, 22, 1],
   ...pierPaths, ...housePaths,
   [-1100, -16.4, -122, -16.4, 1.2], [66, -16.4, 540, -16.4, 1], [-1100, -84.6, -122, -84.6, 1.4], [-1100, -72, -122, -72, 1], [-631, -200, -631, -22, 1], [-609, -200, -609, -22, 1], [-584, -26, -558, -26, 1],
   [-118.4, -270, -118.4, -90, 1.5], [-102.4, -270, -102.4, -90, 1.5], [-102, -83.6, -8, -83.6, 1.5],
@@ -525,6 +544,6 @@ export default {
     flats: ['#f3e8d0', '#c98468', '#fbf4e2', '#d9a583', '#e9d9bd'],
     modern: ['#c9c6bd', '#b9bab6', '#d8d2c4']
   },
-  rooms: houseRooms, doors: houseDoors, regulars: [...housePaths.map(p => [p, 4]), ...water], // places with an inside, and people who are always there
+  rooms: [...houseRooms, { x: -262, z: 9, w: 14.6, d: 14.6, h: 3.1, ry: 0, get y() { return lift.y - .95; } }], doors: [...houseDoors, [-262, 2.7, 16.9, 0, 1, () => lift.open]], regulars: [...housePaths.map(p => [p, 4]), ...water], // places with an inside, and people who are always there
   roads, blocks, squares, paths, traffic, landmarks, missions, scenery
 };
