@@ -58,7 +58,7 @@ export default [
   },
 
   { id: 'creek', rank: 2, since: 4, name: 'Up the creek', say: 'Nick 2 paddles from the paddle boarders, just off the beach.', on: 'nick', kind: 'paddle', n: 2, pay: 60, at: [-140, 3, 66] },
-  { id: 'surf', rank: 2, since: 5, name: 'Hang ten', say: 'Dive into a paddle boarder, land on the empty board and surf 80 metres.', on: 'surf', min: 80, n: 1, pay: 70, at: [-140, 3, 66] },
+  { id: 'surf', rank: 2, since: 5, name: 'Hang ten', say: 'Tip a paddle boarder in, land on the empty board and surf 80 metres.', on: 'surf', min: 80, n: 1, pay: 70, at: [-140, 3, 66] },
   { id: 'pram', rank: 2, since: 4, name: 'Like taking candy', say: 'Nick 3 things out of prams. Leave the baby.', on: 'nick', among: ['dummy', 'bear', 'bottle'], n: 3, pay: 60 },
   { id: 'tour', rank: 2, since: 6, name: 'Hop on, nick off', say: 'Nick 4 things from the top deck of an open-top tour bus.', on: 'nick', tour: true, n: 4, pay: 70, follow: 'tour' },
   { id: 'mugger', rank: 2, since: 8, name: 'Turf war', say: 'Knock 3 of the Kemptown Mob out of the air. They\'re the dark gulls in purple scarves.', on: 'rival', n: 3, pay: 70, follow: 'mob' },
@@ -71,7 +71,7 @@ export default [
     cast: [{ x: -178, z: -18.8, y: 25.4, yaw: 0, kind: 'fryup', wear: 'robe', shirt: '#fffaf0', legs: '#e9b48c' }]
   },
   { id: 'brolly', rank: 3, name: 'Under cover', say: 'Nick 2 things off people with umbrellas. Scream first, or land and stroll up.', on: 'nick', brolly: true, n: 2, pay: 80 },
-  { id: 'plank', rank: 3, name: 'Walk the plank', say: 'Knock 2 people off the pier or a boat, into the sea. Paddle boarders don\'t count.', on: 'sea', n: 2, pay: 90, at: [6.6, 8, 90] },
+  { id: 'plank', rank: 3, name: 'Wipeout', say: 'Tip 3 paddle boarders into the sea. They\'ve got lifejackets, and they could do with a swim.', on: 'sea', n: 3, pay: 90, at: [-140, 3, 66] },
   { id: 'bus', rank: 3, name: 'Top deck', say: 'Stay on the roof of a moving bus for 15 seconds.', ride: 'bus', secs: 15, pay: 90 },
   {
     id: 'domes', rank: 3, name: 'Dome run', say: 'Weave through the Pavilion\'s domes and finish over the biggest.', pay: 100, time: 24,

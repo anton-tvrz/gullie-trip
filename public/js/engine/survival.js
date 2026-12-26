@@ -10,7 +10,7 @@ const THROWN = [ // what it is, how much it hurts, how big it is drawn
   ['Trainer', 11, g => { g.box(0, -.1, 0, .18, .06, .46, '#fffaf0'); g.box(0, -.04, -.08, .16, .16, .28, '#e2574c'); g.box(0, -.04, .14, .15, .08, .18, '#e2574c'); }],
   ['Bucket', 12, g => g.lathe(0, 0, 0, [[0, -.16], [.13, -.16], [.19, .14], [.2, .16], [.16, .14], [.11, -.12]], 9, '#ffc53a')]
 ];
-const CALM = new Set(['laugh', 'freeze', 'mosh', 'flee', 'ears', 'lure', 'up', 'rag']); // busy with something else: another reason to scream
+const CALM = new Set(['laugh', 'freeze', 'mosh', 'flee', 'ears', 'lure', 'up', 'rag', 'sat', 'swim']); // busy with something else: another reason to scream
 
 export class Survival {
   // d: the parts of the game this needs. See the call in main.js.

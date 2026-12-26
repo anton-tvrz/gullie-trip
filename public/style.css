@@ -48,6 +48,8 @@ h1,h2{font-family:Shrikhand,Georgia,serif;font-weight:400;margin:0}
 #job.open small{max-height:84px;opacity:1;margin-top:4px}
 #job.clock span{font:400 30px/1 Shrikhand,serif;font-variant-numeric:tabular-nums}
 #job i{position:absolute;left:0;right:0;bottom:0;height:5px;background:#ecdcb6}#job u{display:block;height:100%;width:0;background:var(--buoy);transition:width .25s}
+#chase{position:absolute;inset:0;z-index:3}#chase div{position:absolute;left:0;top:0;width:120px;text-align:center;will-change:transform;--c:#ffc53a}#chase .orange{--c:#ff8a1f}#chase .red{--c:#ff2f2f}#chase svg{display:block;margin:0 auto;width:48px;height:48px;fill:var(--c);stroke:var(--ink);stroke-width:3.5;stroke-linejoin:round;paint-order:stroke}#chase .red svg{animation:blink .28s infinite alternate}#chase b{display:inline-block;margin-top:3px;background:var(--ink);color:var(--c);font-size:14px;line-height:1;padding:4px 8px;border-radius:9px;white-space:nowrap}@keyframes blink{to{fill:#fffaf0}}
+#danger{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 0 5px #ff3b2f,inset 0 0 46px 6px rgba(255,59,47,.65)}
 #hud #free{position:absolute;left:50%;top:calc(var(--t) + 178px);transform:translateX(-50%);background:var(--gold);padding:14px 20px;border-radius:14px;box-shadow:0 4px 0 rgba(18,51,59,.45);font-size:19px;white-space:nowrap;z-index:4}
 #toasts{position:absolute;left:0;right:0;top:35%;display:flex;flex-direction:column;align-items:center;gap:2px}
 #toasts div{font:400 26px/1.15 Shrikhand,serif;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 8px rgba(18,51,59,.6);animation:pop 1.9s both;text-align:center;padding:0 16px}

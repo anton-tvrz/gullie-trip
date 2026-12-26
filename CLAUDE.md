@@ -32,6 +32,7 @@ Later: make it run well on old tablets, when the code is reworked for different 
 - Leave gaps of at least 2 m between solid things, or none at all: the gull is a ball 0.84 m across and wedges in anything narrower. `gull.free()` is the way out: it runs by itself after 1.4 seconds of flapping and going nowhere, from the button that appears when walking gets nowhere, and from settings.
 - `groundY` (what people walk on), `beach` and `banks` (what the physics uses) and the drawn ground in `scenery` must agree. Change all of them together.
 - Never rename landmark or mission `id`s. Saves use them.
+- **Nobody dies, drowns or falls from a height.** Anton wants this to be popular with everyone, so keep it slapstick. `people.knock` checks `high`: on the pier, a boat, a bus, a balcony or near an edge people sit down hard and see stars (`sat`) and do not tumble. Only paddle boarders go in the sea; they wear lifejackets and swim back (`swim`). Keep the wording just as harmless.
 - No real shop names, brands or logos. Place names are fine.
 
 ## Rides
@@ -78,6 +79,8 @@ Seat options: `chase` (camera follows the direction of travel), `steer` (the sti
 - `update(dt, safe)`: while `safe` is true nobody mugs the player (timed runs, rides, indoors, i360, starlings). They never take treasure, or the thing a mission needs.
 - `save.mob` holds `raided`, `truce` and `won`. All nests raided brings the boss; beating him makes a truce, and raiding or hitting them ends it.
 - `jobs.where[name]` gives the marker for a mission's `follow`, and `jobs.words[id]` can replace its instruction while it runs.
+
+- `chase()` in `main.js` shows who is after the player: an arrow at the edge of the screen, or over the chaser's head if it is in view. Yellow, then orange within 30 m, then red within 14 m. Anything new that hunts the player belongs in its list.
 
 ## Day and night
 

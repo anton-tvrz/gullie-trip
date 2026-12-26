@@ -86,7 +86,7 @@ Finish any four in a rank to open the next. Finish them all to win that rank's h
 |---|---|
 | Fledgling | Chip tax, Bombs away, Floor show, Primal scream, Pier pressure, Something borrowed, All the fun |
 | Menace | Wig out, Greedy, Fare dodger, Hove actually, Hen don't, Room with a view, Going viral, Up the creek, Like taking candy, Vocal range, Loop the loop |
-| Local nuisance | Room service, Under cover, Walk the plank, Top deck, Dome run, The full Hove, Unforced error, You're breaking up, Road rage, Breaking and exiting |
+| Local nuisance | Room service, Under cover, Wipeout, Top deck, Dome run, The full Hove, Unforced error, You're breaking up, Road rage, Breaking and exiting |
 | Most wanted | Contempt of council, Chain of office, Hawkward, Rush hour, Corkscrew, Evensong |
 | Legend | End to end, Splat bingo, Magpie, Property ladder, Lie low, The long flight |
 

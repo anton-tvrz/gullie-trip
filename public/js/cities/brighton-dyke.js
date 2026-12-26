@@ -32,7 +32,7 @@ export const dykeWinds = [{ r: 24, speed: 44, pts: [[-120, 44, -300], [-190, 72,
 export const beds = [];
 export const dyke = {
   id: 'dyke', name: 'Devil\'s Dyke', x: -430, z: -930, r: 150, view: [70, 34, 74],
-  quip: 'The Devil dug it to drown the churches. Now it does picnics.',
+  quip: 'The Devil dug it, they say. Now it does picnics.',
   nest: [PUB[0] + 6.4, 0, PUB[1]], treasure: { model: 'shovel', name: 'The Devil\'s shovel', at: [-560, 0, -865] },
   build(m, ctx) {
     const y = height(...PUB), r = rng(66);

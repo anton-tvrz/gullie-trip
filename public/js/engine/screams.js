@@ -64,7 +64,7 @@ export const SCREAMS = [
     act(c) { const y = c.city.groundY(c.pos.x, c.pos.z), L = c.around(48 * c.loud); L.forEach((o, i) => { const a = i * 2.4, r = 1.6 + (i % 5) * .7; c.people.set(o, 'lure', rnd(8, 11), new V(c.pos.x + Math.sin(a) * r, y, c.pos.z + Math.cos(a) * r)); }); c.heat(-.15); return { n: L.length, say: some(L.length, 'One customer', n => `${n} people want ice cream`) }; }
   },
   {
-    id: 'metal', name: 'Death metal', does: 'Scares off the patrol and the hawk. Some people love it.', cool: 13, rings: ['#e0392b', '#22262c', '#e0392b'], big: true,
+    id: 'metal', name: 'Heavy metal', does: 'Scares off the patrol and the hawk. Some people love it.', cool: 13, rings: ['#e0392b', '#22262c', '#e0392b'], big: true,
     sound(s) {
       const g = s.grit(9, s.throat([[420, 2.2, 1], [950, 2.4, .9], [2500, 3, .55]], .95)); s.note('sawtooth', [[0, 96], [.12, 82], [.9, 74], [1.7, 52]], .55, 1.75, { at: .04, rel: .35, vib: [27, .16], dest: g }); s.note('square', [[0, 61], [1.7, 44]], .3, 1.75, { at: .04, rel: .35, vib: [31, .2], dest: g }); s.hiss('bandpass', 1500, 700, .55, 1.7, .6);
       const a = s.grit(12, s.lowpass(2900, .8, .2)); for (const w of [0, .18, .27, .36, .54, .63, .72, .9, .99, 1.08, 1.26, 1.35]) for (const k of [1, 1.498, 2]) s.osc('sawtooth', [[0, (w > .85 ? 98 : 82.4) * k], [.1, (w > .85 ? 98 : 82.4) * k]], .3, w > 1.3 ? .45 : .13, .003, a, w); for (let i = 0; i < 17; i++) s.osc('sine', [[0, 150], [.05, 48]], .6, .08, .002, s.out, i * .09); for (let i = 0; i < 4; i++) s.hiss('highpass', 1900, 1500, .3, .09, .7, .18 + i * .36);

@@ -17,6 +17,7 @@ const WARDROBE = {
   mayor: g => { g.lathe(0, 0, 0, [[.52, -1.04], [.44, -.6], [.31, -.05], [.29, .16], [.2, .3]], 13, '#b5202e'); for (const s of [-1, 1]) g.beam([s * .07, .28, .2], [s * .12, -1, .5], .11, '#fffaf0'); g.lathe(0, 0, 0, [[.54, -1.06], [.53, -.96]], 13, '#fffaf0'); g.lathe(0, .66, 0, [[.36, 0], [.2, .03], [.18, .2], [0, .26]], 12, '#22262c'); g.beam([-.36, .7, 0], [.36, .7, 0], .05, '#f2c03c'); },
   robe: g => { g.lathe(0, 0, 0, [[.4, -.82], [.34, -.5], [.27, -.18], [.3, .1], [.19, .29]], 12, '#fffaf0'); g.lathe(0, 0, 0, [[.285, -.22], [.285, -.14]], 12, '#cfd8da'); g.beam([.06, -.18, .28], [.09, -.5, .34], .05, '#cfd8da'); },
   hen: g => { skirt(g, .25, .4, .62, '#ff8fc0'); g.beam([-.22, .24, .14], [.2, -.22, .22], .1, '#ffffff'); g.beam([-.22, .24, -.14], [.2, -.22, -.22], .1, '#ffffff'); },
+  life: g => { g.lathe(0, 0, 0, [[.27, -.27], [.285, -.05], [.28, .12], [.2, .25]], 11, '#ff7a2e'); for (const y of [-.17, .02]) g.lathe(0, y, 0, [[.292, -.02], [.292, .025]], 11, '#fffaf0'); g.beam([0, -.24, .29], [0, .2, .25], .04, '#38424c'); },
   sport: g => { g.lathe(0, 0, 0, [[.27, -.5], [.25, -.2], [.24, -.18]], 11, '#27465c'); g.lathe(0, .02, 0, [[.246, -.03], [.246, .05]], 11, '#efb23c'); }
 };
 // Too busy laughing, frozen or headbanging to mind being robbed
@@ -37,6 +38,7 @@ const board = col => g => { // a paddle board: a long oval, flat on top, floatin
 const PROPS = { pram: ['#38506b', '#c8324f', '#59b0a4', '#7f6fb5'].map(pram), sup: ['#f07a97', '#efb23c', '#3f8fc0', '#e2574c'].map(board) };
 // A mission after one of these brings out more of the people who carry it
 const WHO = { dummy: 'pram', mobile: 'call', icecream: 'lick' }, LICK = new Set(['icecream', 'cone', 'floss']);
+const BUMP = { h: .2, lean: .3, leg: 1.45 };
 const PART = { torso: 0, head: 1, armL: 2, armR: 3, legL: 4, legR: 5 };
 
 export class People {
@@ -75,7 +77,7 @@ export class People {
   // Somebody doing something in particular: pushing a pram, on the phone, eating an ice cream or on a paddle board.
   equip(o, role) {
     o.role = role; this.give(o, role === 'pram' ? pick(PRAM) : role === 'call' ? 'mobile' : role === 'sup' ? 'paddle' : pick(['icecream', 'icecream', 'cone', 'cone', 'floss'])); if (o.kind === 'dummy') o.item.scale.setScalar(.5); if (o.kind === 'mobile') o.item.scale.setScalar(.72);
-    if (role === 'sup') { const w = (this.lane = -(this.lane || 1)) * rnd(1.3, 4); o.pos.x -= o.dz * (w - o.off); o.pos.z += o.dx * (w - o.off); o.off = w; o.speed = rnd(.8, 1.4); o.wide = Math.min(o.wide, 1.05); } if (role === 'pram') o.speed = rnd(.8, 1.2);
+    if (role === 'sup') { const w = (this.lane = -(this.lane || 1)) * rnd(1.3, 4); o.pos.x -= o.dz * (w - o.off); o.pos.z += o.dx * (w - o.off); o.off = w; o.speed = rnd(.8, 1.4); o.wide = Math.min(o.wide, 1.05); o.extra = new THREE.Mesh(this.costumes.life ||= shape(WARDROBE.life), this.torso.material); this.scene.add(o.extra); } if (role === 'pram') o.speed = rnd(.8, 1.2);
     const k = Math.floor(Math.random() * 4), P = PROPS[role]; if (P) { o.prop = new THREE.Mesh((this.shapes ||= {})[role + k] ||= shape(P[k]), this.torso.material); o.prop.castShadow = true; this.scene.add(o.prop); o.propYaw = o.yaw; this.haul(o, 1, 0, true); }
   }
   // Someone standing on a boat (or anything else in world.movers with a `crew`). They go where it goes.
@@ -147,15 +149,21 @@ export class People {
     } return n;
   }
 
+  // Could they fall from here? On the pier, a boat, a bus, a balcony, or with a drop or deep water close by.
+  high(o, dir) {
+    if (o.role === 'sup') return false; if (o.deck ? !o.deck.b.beach : o.path[5] !== undefined) return true; const p = o.pos, low = (x, z) => { if (this.city.groundY(x, z) < -.1) return true; const h = this.phys.cast({ x, y: p.y + 1.2, z }, { x: 0, y: -1, z: 0 }, 2.7); return !h; };
+    for (let i = 0; i < 8; i++) if (low(p.x + Math.sin(i * .785) * 3, p.z + Math.cos(i * .785) * 3)) return true; for (const d of [6, 9, 12, 15]) if (low(p.x + dir.x * d, p.z + dir.z * d)) return true; return false;
+  }
   knock(o, dir, power) {
-    if (o.rag || !o.alive) return false; if (o.deck?.b.air) { const b = o.deck.b; if (b.spun > 0) return false; b.spun = 2.4; o.startled = 1.5; return true; } if (o.deck) (o.deck.b.empty ||= {})[o.deck.k] = this.now + 25; if (o.k < 0) this.pose(o, this.now, false); this.sort = 0; const live = this.list.filter(p => p.rag); if (live.length > 6) { live.sort((a, b) => b.ragT - a.ragT); this.clearRag(live[0]); live[0].state = 'walk'; }
+    if (o.rag || !o.alive || o.state === 'sat' || o.state === 'swim') return false;
+    if (!o.deck?.b.air && this.high(o, dir)) { if (o.kind) { const p = this.itemPos(o).clone(), k = o.kind; this.scene.remove(o.item); o.item = null; o.kind = null; if (k === 'wig') o.bald = true; o.dropped = this.loot.drop(k, p, new V(rnd(-1, 1), 4, rnd(-1, 1))); } o.state = 'sat'; o.timer = rnd(2.2, 3); o.fist = 0; o.brolly = false; o.startled = .5; this.sort = 0; return true; } // nobody goes over the edge: they sit down hard and see stars if (o.deck?.b.air) { const b = o.deck.b; if (b.spun > 0) return false; b.spun = 2.4; o.startled = 1.5; return true; } if (o.deck) (o.deck.b.empty ||= {})[o.deck.k] = this.now + 25; if (o.k < 0) this.pose(o, this.now, false); this.sort = 0; const live = this.list.filter(p => p.rag); if (live.length > 6) { live.sort((a, b) => b.ragT - a.ragT); this.clearRag(live[0]); live[0].state = 'walk'; }
     if (o.kind) { const p = this.itemPos(o), k = o.kind; this.scene.remove(o.item); o.item = null; o.kind = null; if (k === 'wig') o.bald = true; o.dropped = this.loot.drop(k, p, new V(dir.x * power * .3 + rnd(-1, 1), rnd(4, 7), dir.z * power * .3 + rnd(-1, 1))); }
     const R = this.phys.R, w = this.phys.world, gr = this.phys.pack(GROUP.RAG, GROUP.STATIC), C = R.ColliderDesc, B = [];
     const shapes = [C.capsule(.14, .2), C.ball(.19), C.capsule(.2, .07), C.capsule(.2, .07), C.capsule(.28, .09), C.capsule(.28, .09)];
     o.parts.forEach((p, i) => { const b = w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.p.x, p.p.y + .05, p.p.z).setRotation(p.q).setLinearDamping(.15).setAngularDamping(1.4)); w.createCollider(shapes[i].setDensity(i ? .7 : 1.3).setFriction(.9).setRestitution(.25).setCollisionGroups(gr), b); B.push(b); });
     const J = (a, b, A, D) => w.createImpulseJoint(R.JointData.spherical({ x: A[0], y: A[1], z: A[2] }, { x: D[0], y: D[1], z: D[2] }), B[a], B[b], true), s = o.size;
     J(0, 1, [0, .32 * s, 0], [0, -.2 * s, 0]); J(0, 2, [-.25 * s, .2 * s, 0], [0, .27 * s, 0]); J(0, 3, [.25 * s, .2 * s, 0], [0, .27 * s, 0]); J(0, 4, [-.1 * s, -.28 * s, 0], [0, .36 * s, 0]); J(0, 5, [.1 * s, -.28 * s, 0], [0, .36 * s, 0]);
-    const k = power * .62; B.forEach((b, i) => b.setLinvel({ x: dir.x * k * (i < 2 ? 1.15 : .8), y: 3.4 + power * .13 + Math.random(), z: dir.z * k * (i < 2 ? 1.15 : .8) }, true)); B[0].setAngvel({ x: dir.z * 9, y: rnd(-5, 5), z: -dir.x * 9 }, true);
+    const k = power * .45; B.forEach((b, i) => b.setLinvel({ x: dir.x * k * (i < 2 ? 1.15 : .8), y: 3.4 + power * .13 + Math.random(), z: dir.z * k * (i < 2 ? 1.15 : .8) }, true)); B[0].setAngvel({ x: dir.z * 9, y: rnd(-5, 5), z: -dir.x * 9 }, true);
     o.rag = B; o.ragT = 0; o.brolly = false; o.state = 'rag'; o.fist = 0; return true;
   }
   clearRag(o) { if (o.rag) { o.rag.forEach(b => this.phys.world.removeRigidBody(b)); o.rag = null; } }
@@ -176,7 +184,10 @@ export class People {
       if (o.cry > 0 && o.prop) { o.cry -= dt; if (far < 50 && (o.tear = (o.tear || 0) - dt) < 0) { o.tear = .07; const s = Math.random() < .5 ? -1 : 1, p = o.prop.position; this.fx.add(v1.set(p.x + s * .06, p.y + 1.02, p.z), v2.set(s * rnd(.6, 1.5), rnd(1.4, 2.4), rnd(-.5, .5)), '#8fe0f2', .7, [.5, .5, .5], 7); } }
       if (o.rag) { if (o.prop) this.haul(o, dt, t); this.ragdoll(o, dt, game); continue; }
       let move = 0; const near = far < 26 && g.y - o.pos.y < 18;
-      if (o.state === 'up') { o.upT += dt; if (o.upT > .7) { o.state = 'cross'; o.timer = 3; o.fist = 1; } }
+      if (o.state === 'sat') { if (o.timer < 0) { o.state = 'cross'; o.timer = 3; o.fist = 1; } if (far < 45 && (o.spin = (o.spin || 0) - dt) < 0) { o.spin = .1; const a = t * 6; this.fx.add(v1.set(o.pos.x + Math.sin(a) * .34, o.pos.y + 1.35, o.pos.z + Math.cos(a) * .34), v2.set(0, 0, 0), '#ffd25a', .7, [.8, .8, .8], 0); } }
+      else if (o.state === 'swim') { // back to the beach under their own steam
+        o.yaw += Math.atan2(Math.sin(Math.PI - o.yaw), Math.cos(Math.PI - o.yaw)) * Math.min(1, dt * 2); o.pos.z -= dt * 1.7; const gy = this.city.groundY(o.pos.x, o.pos.z); if (gy > -.75) { o.swim = 0; o.role = null; o.state = 'walk'; o.timer = rnd(8, 14); const x = o.pos.x, z = Math.min(o.pos.z, 34 + this.city.shore(o.pos.x)); o.path = [x, z, x + 12, z - 4, 1]; o.len = Math.hypot(12, 4); o.dx = 12 / o.len; o.dz = -4 / o.len; o.along = 0; o.off = 0; o.dir = 1; } }
+      else if (o.state === 'up') { o.upT += dt; if (o.upT > .7) { o.state = 'cross'; o.timer = 3; o.fist = 1; } }
       else if (o.state === 'flee') { o.yaw = o.fleeYaw; move = 3.6; if (o.timer < 0) { o.state = 'walk'; o.timer = 6; } }
       else if (o.state === 'laugh' || o.state === 'freeze' || o.state === 'mosh') { if (o.timer < 0) { o.state = 'walk'; o.timer = 8; } }
       else if (o.state === 'ears') { if (o.goal) o.yaw += Math.atan2(Math.sin(Math.atan2(o.goal.x - o.pos.x, o.goal.z - o.pos.z) - o.yaw), Math.cos(Math.atan2(o.goal.x - o.pos.x, o.goal.z - o.pos.z) - o.yaw)) * Math.min(1, dt * 7); if (o.timer < 0) { o.state = 'walk'; o.timer = 7; } }
@@ -194,7 +205,7 @@ export class People {
       }
       if (move && !(o.state === 'walk' && !o.cop)) { const nx = o.pos.x + Math.sin(o.yaw) * move * dt, nz = o.pos.z + Math.cos(o.yaw) * move * dt; if (this.free(o, nx, nz, move)) { o.pos.x = nx; o.pos.z = nz; } } else if (move) { o.pos.x += Math.sin(o.yaw) * move * dt; o.pos.z += Math.cos(o.yaw) * move * dt; }
       if (o.deck?.b.beach && (o.state === 'flee' || o.state === 'lure')) this.leave(o); if (o.deck) { move = 0; if (o.state === 'walk' || o.state === 'lure') { o.state = 'stand'; o.timer = 1e9; } this.onDeck(o, dt, near); }
-      else o.pos.y = this.y(o); o.phase += dt * (move ? 2.6 + Math.abs(move) * 1.9 : 0) * (move < 0 ? -1 : 1); o.moving = Math.abs(move); if (o.state === 'freeze' && far < 45 && (o.spin = (o.spin || 0) - dt) < 0) { o.spin = .11; const a = t * 6; this.fx.add(v1.set(o.pos.x + Math.sin(a) * .3, o.pos.y + 2.35, o.pos.z + Math.cos(a) * .3), v2.set(0, 0, 0), '#ffffff', .75, [.7, .7, .7], 0); } if (o.role === 'sup') o.pos.y += swell(o.pos.x, o.pos.z, t, this.sea); if (o.prop) this.haul(o, dt, t); if (o.k < 0) { this.blob(o, t); if (o.prop) o.prop.visible = far < 95; continue; } if (o.wasFar !== o.k) { o.wasFar = o.k; for (const m of this.far) m.setMatrixAt(o.i, this.gone); } this.pose(o, t, near); this.draw(o, t);
+      else o.pos.y = o.state === 'swim' ? Math.max(swell(o.pos.x, o.pos.z, t, this.sea) - 1.02 * o.size, this.city.groundY(o.pos.x, o.pos.z)) : this.y(o); o.phase += dt * (move ? 2.6 + Math.abs(move) * 1.9 : 0) * (move < 0 ? -1 : 1); o.moving = Math.abs(move); if (o.state === 'freeze' && far < 45 && (o.spin = (o.spin || 0) - dt) < 0) { o.spin = .11; const a = t * 6; this.fx.add(v1.set(o.pos.x + Math.sin(a) * .3, o.pos.y + 2.35, o.pos.z + Math.cos(a) * .3), v2.set(0, 0, 0), '#ffffff', .75, [.7, .7, .7], 0); } if (o.role === 'sup' && o.state !== 'swim') o.pos.y += swell(o.pos.x, o.pos.z, t, this.sea); if (o.prop) this.haul(o, dt, t); if (o.k < 0) { this.blob(o, t); if (o.prop) o.prop.visible = far < 95; continue; } if (o.wasFar !== o.k) { o.wasFar = o.k; for (const m of this.far) m.setMatrixAt(o.i, this.gone); } this.pose(o, t, near); this.draw(o, t);
     }
     this.guns(); for (const m of this.all) m.instanceMatrix.needsUpdate = true;
   }
@@ -207,7 +218,7 @@ export class People {
     const put = (k, x, y, z, rx, rz, L) => { q1.setFromEuler(E.set(rx, 0, rz)); v2.set(0, -L, 0).applyQuaternion(q1); v2.x += x; v2.y += y + bob; v2.z += z; v2.multiplyScalar(s).applyQuaternion(qy).add(o.pos); P[k].p.copy(v2); P[k].q.copy(qy).multiply(q1); };
     const st = o.state, lean = st === 'flee' ? .25 : st === 'laugh' ? .42 + Math.sin(t * 13 + o.i) * .1 : st === 'mosh' ? .15 + Math.abs(Math.sin(t * 8.5 + o.i * .1)) * .6 : 0; put(0, 0, 1.12, 0, lean, Math.sin(t * 1.3 + o.i) * .02, 0); if (st === 'laugh' || st === 'mosh') put(1, 0, 1.63 - lean * .16, lean * .42, st === 'laugh' ? -.3 + Math.sin(t * 13 + o.i) * .2 : lean * 1.2, Math.sin(o.i) * .2, 0); else put(1, 0, 1.63, lean * .3, st === 'freeze' ? .1 : (near ? -.25 : 0) + (o.fist ? -.2 : 0) + (o.bent && LICK.has(o.kind) ? o.lick * .3 : 0), st === 'freeze' ? .5 : 0, 0);
     let aR = -sw * run, aL = sw * run, zR = .12, zL = -.12; if (o.kind && !LOOT[o.kind].head && !LOOT[o.kind].chest) { aR = -1.25; zR = .02; } if (o.brolly) { aL = -2.2; zL = .1; } if (o.fist) { aR = -2.7 + Math.sin(t * 16 + o.i) * .35; zR = .1; } if (o.state === 'flee' || o.startled > 0) { aR = -2.8 + Math.sin(t * 19) * .3; aL = -2.8 - Math.sin(t * 19) * .3; zR = -.35; zL = .35; } if (st === 'laugh') { aR = aL = -.95 + Math.sin(t * 13 + o.i) * .12; zR = -.6; zL = .6; } else if (st === 'freeze') { aR = -1.5; aL = .5; } else if (st === 'mosh') { aR = -2.9 + Math.sin(t * 8.5) * .2; aL = o.i % 2 ? -2.9 : -.4; } else if (st === 'lure') { aR = -1.9 + Math.sin(o.phase) * .3; aL = -1.9 - Math.sin(o.phase) * .3; } else if (st === 'ears') { aR = aL = -2.5; zR = -.62; zL = .62; } else if (o.cop && st !== 'flee') { aR = -1.5; aL = -1.35; zL = .35; }
-    const D0 = o.deck?.spot[6], sit = D0 && (st === 'stand' || !o.deck.b.beach); if (sit && !o.fist && !o.startled) { aL = -.55 - D0.lean * .5; if (!o.kind || LOOT[o.kind].head || LOOT[o.kind].chest) aR = -.55 - D0.lean * .5; }
+    const bump = st === 'sat', D0 = bump && !(o.deck?.spot[6] && !o.deck.b.beach) ? BUMP : o.deck?.spot[6], sit = D0 && (bump || st === 'stand' || !o.deck.b.beach); if (bump) { aL = -1; aR = -1; zL = -.7; zR = .7; } else if (st === 'swim') { aL = -2.5 + Math.sin(t * 5 + o.i) * .5; aR = -1.2 + Math.sin(t * 3 + o.i) * .7; zL = -.3; zR = .5; } if (sit && !bump && !o.fist && !o.startled) { aL = -.55 - D0.lean * .5; if (!o.kind || LOOT[o.kind].head || LOOT[o.kind].chest) aR = -.55 - D0.lean * .5; }
     const calm = !o.fist && !o.startled && (st === 'walk' || st === 'stand'); if (calm && o.role === 'pram') { aR = aL = -1.02; zR = zL = 0; } else if (calm && sup && o.kind) { const k = Math.sin(t * 2.1 + o.i); aR = -1.95 + k * .16; aL = -.8 + k * .3; zR = -.12; zL = -.04; }
     put(PART.armL, -.26, 1.34, 0, aL, zL, .27); put(PART.armR, .26, 1.34, 0, aR, zR, .27); put(PART.legL, -.1, .82, 0, -sw * run, 0, .36); put(PART.legR, .1, .82, 0, sw * run, 0, .36);
     if (sit) { // hips on the seat, leaning back by lean, legs out by leg. On the beach they lie further back
@@ -222,8 +233,9 @@ export class People {
     if (o.state === 'up') { const k = Math.min(1, o.upT / .7), e = k * k * (3 - 2 * k); for (const p of P) { p.p.lerpVectors(p.fp, v1.copy(p.p), e); p.q.copy(q2.copy(p.fq).slerp(p.q, e)); } }
   }
   ragdoll(o, dt, game) {
+    { const b = o.rag[0].translation(), g = this.city.groundY(b.x, b.z); if (g > 0 && o.path[5] === undefined && b.y < g - .7) for (const r of o.rag) { const q = r.translation(); r.setTranslation({ x: q.x, y: q.y + g - b.y + .5, z: q.z }, true); r.setLinvel({ x: 0, y: 0, z: 0 }, true); } } // never through the ground
     o.ragT += dt; let wet = 0, sp = 0; o.rag.forEach((b, i) => { const p = b.translation(), q = b.rotation(); o.parts[i].p.set(p.x, p.y, p.z); o.parts[i].q.set(q.x, q.y, q.z, q.w); if (p.y < .1 && this.city.groundY(p.x, p.z) < 0) { wet++; const v = b.linvel(); b.setLinvel({ x: v.x * .95, y: v.y * .84 + (.02 - p.y) * (i < 2 ? 2.2 : 1.2), z: v.z * .95 }, true); } if (!i) { const v = b.linvel(); sp = Math.hypot(v.x, v.y, v.z); } });
-    const p = o.parts[0].p; o.pos.set(p.x, o.pos.y, p.z); if (wet > 2 && !o.swim) { o.swim = 1; game.splash(p, o); } this.draw(o, o.ragT * 3);
+    const p = o.parts[0].p; o.pos.set(p.x, o.pos.y, p.z); if (wet > 2 && !o.swim) { o.swim = 1; game.splash(p, o); this.clearRag(o); o.role = null; o.deck = null; o.state = 'swim'; o.timer = 60; o.fist = 0; o.pos.set(p.x, -.6, p.z); this.sort = 0; return; } this.draw(o, o.ragT * 3);
     if (p.y < -12) { this.retire(o); return; }
     if (o.swim) { if (o.ragT > 12) this.retire(o); return; }
     if ((o.ragT > 3.2 && sp < .6) || o.ragT > 8) { this.clearRag(o); for (const q of o.parts) { q.fp.copy(q.p); q.fq.copy(q.q); } const gy = this.y(o); if (o.deck?.b.beach) { o.pos.set(p.x, gy, p.z); this.leave(o); } if (o.deck) { this.retire(o); return; } if (Math.abs(p.y - gy) > 2.4 || gy < .1) { this.retire(o); return; } o.pos.set(p.x, gy, p.z); o.state = 'up'; o.upT = 0; o.moving = 0; o.along = (o.pos.x - o.path[0]) * o.dx + (o.pos.z - o.path[1]) * o.dz; }
