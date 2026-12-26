@@ -6,7 +6,7 @@ import { LOOT, PRAM, randomKind } from './loot.js';
 import { swell } from './sea.js';
 import { GROUP } from './physics.js';
 
-const MAX = 46, V = THREE.Vector3, Q = THREE.Quaternion, M = new THREE.Matrix4(), ONE = new V(1, 1, 1), E = new THREE.Euler(), v1 = new V(), v2 = new V(), q1 = new Q(), q2 = new Q(), qy = new Q(), UP = new V(0, 1, 0), va = new V(), vb = new V(), vc = new V(), vd = new V(), ve = new V();
+const MAX = 150, FULL = 40, V = THREE.Vector3, Q = THREE.Quaternion, M = new THREE.Matrix4(), ONE = new V(1, 1, 1), E = new THREE.Euler(), v1 = new V(), v2 = new V(), q1 = new Q(), q2 = new Q(), qy = new Q(), UP = new V(0, 1, 0), va = new V(), vb = new V(), vc = new V(), vd = new V(), ve = new V();
 const SKIN = ['#f6cfae', '#e9b48c', '#c98d62', '#9c6442', '#6f4630', '#f3bfa0'], SHIRT = ['#e2574c', '#3f8fc0', '#efb23c', '#59b0a4', '#f07a97', '#fbf4e2', '#7f6fb5', '#8fc36b', '#e8875b', '#38506b'], LEGS = ['#3b4d66', '#5a6a70', '#d8c39a', '#2d343c', '#8f5a48', '#6d8fa8'], HAIR = ['#3a2a22', '#6b4630', '#b98146', '#e0c07a', '#d9d6d0', '#1f1d22', '#a8492f', '#f07ab0'];
 const pick = a => a[Math.floor(Math.random() * a.length)], rnd = (a, b) => a + Math.random() * (b - a), c = new THREE.Color();
 // Things worn over the top of the ordinary body, for people a mission needs. Drawn round the middle of the chest.
@@ -42,20 +42,25 @@ const PART = { torso: 0, head: 1, armL: 2, armR: 3, legL: 4, legR: 5 };
 export class People {
   constructor(scene, phys, mat, city, loot, fx) {
     Object.assign(this, { scene, phys, city, loot, fx }); this.list = []; this.costumes = {}; this.want = null; this.wary = 0; this.heat = 0; this.sea = new V(); // where the sea's mesh is: main.js points this at the real thing
-    const im = (g, n = MAX) => { const m = new THREE.InstancedMesh(g, mat, n); m.frustumCulled = false; m.castShadow = true; m.count = n; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); scene.add(m); return m; };
+    const im = (g, n = FULL) => { const m = new THREE.InstancedMesh(g, mat, n); m.frustumCulled = false; m.castShadow = true; m.count = n; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); scene.add(m); return m; };
     this.torso = im(shape(g => { g.lathe(0, 0, 0, [[.15, -.32], [.22, -.26], [.235, -.05], [.23, .14], [.16, .27], [.08, .32], [0, .33]], 10, '#fff'); for (const s of [-1, 1]) g.ball(s * .22, .17, 0, .095, '#eee', 7); }));
     this.head = im(shape(g => { g.ball(0, .02, 0, .185, '#fff', 12, 1.08); g.cyl(0, -.26, 0, .075, .14, '#eee', 7); for (const s of [-1, 1]) { g.lathe(s * .066, .045, .165, [[0, -.042], [.032, 0], [0, .042]], 7, '#16181c'); g.bead(s * .185, .01, 0, .048, '#ddd', 6); } g.bead(0, -.005, .19, .038, '#eee', 6); }));
     this.mouth = im(shape(g => g.lathe(0, 0, 0, [[0, -.075], [.045, -.045], [.06, 0], [.045, .045], [0, .075]], 8, '#6b1f25'))); this.mouth.castShadow = false;
     this.hair = im(shape(g => { g.lathe(0, 0, 0, [[.17, -.1], [.205, -.02], [.205, .08], [.15, .19], [0, .24]], 11, '#fff'); g.ball(0, -.02, -.07, .185, '#eee', 9); }));
-    this.arm = im(shape(g => { g.lathe(0, 0, 0, [[0, -.32], [.06, -.29], [.05, -.2], [.055, .18], [.075, .27], [0, .31]], 7, '#fff'); }), MAX * 3); // the last third are upper arms, for people with an elbow bent
-    this.leg = im(shape(g => { g.lathe(0, 0, 0, [[.075, -.36], [.08, 0], [.105, .3], [0, .36]], 7, '#fff'); g.box(0, -.44, .05, .14, .12, .28, '#3a3a3a'); }), MAX * 2);
+    this.arm = im(shape(g => { g.lathe(0, 0, 0, [[0, -.32], [.06, -.29], [.05, -.2], [.055, .18], [.075, .27], [0, .31]], 7, '#fff'); }), FULL * 3); // the last third are upper arms, for people with an elbow bent
+    this.leg = im(shape(g => { g.lathe(0, 0, 0, [[.075, -.36], [.08, 0], [.105, .3], [0, .36]], 7, '#fff'); g.box(0, -.44, .05, .14, .12, .28, '#3a3a3a'); }), FULL * 2);
     this.brolly = im(shape(g => { g.cyl(0, 0, 0, .018, 1.05, '#444', 5); for (let i = 0; i < 8; i++) g.at(0, .72, 0, i * Math.PI / 4, () => { g.quad('f', [-.34, 0, .82], [.34, 0, .82], [0, .34, 0], [0, .34, 0], i % 2 ? '#fff' : '#ddd'); g.quad('f', [.34, 0, .82], [-.34, 0, .82], [0, .33, 0], [0, .33, 0], '#777'); }); }));
     this.splat = im(shape(g => { g.lathe(0, 0, 0, [[.2, -.04], [.19, .05], [.12, .13], [0, .16]], 9, '#fff'); g.ball(.14, -.09, .1, .05, '#fff', 6, 1.6); g.ball(-.1, -.12, .13, .045, '#f3f6ee', 6, 1.8); }));
+    this.splat.castShadow = this.hair.castShadow = false; // the head's shadow covers both
     this.gun = im(shape(g => { g.box(0, 0, .15, .08, .12, .5, '#efb23c'); g.box(0, -.12, 0, .07, .14, .1, '#38444a'); g.box(0, .12, .1, .1, .12, .22, '#7fd0ea'); }), 6);
     this.vest = im(shape(g => { g.lathe(0, 0, 0, [[.235, -.26], [.25, -.05], [.245, .14], [.18, .26]], 10, '#d9f22e'); g.lathe(0, -.02, 0, [[.256, -.05], [.256, .02]], 10, '#eef2f2'); }), 6);
+    // Everyone further off: a few plain blocks in the right colours, no shadow, no loot in hand
+    const dot = f => { const m = im(shape(f), MAX); m.castShadow = false; return m; }; this.far = [
+      dot(g => g.lathe(0, 0, 0, [[.17, .8], [.25, 1], [.22, 1.36], [.08, 1.45]], 5, '#fff')), dot(g => { g.lathe(0, 0, 0, [[.1, 1.42], [.18, 1.55], [.17, 1.72], [0, 1.8]], 5, '#fff'); for (const s of [-1, 1]) g.beam([s * .27, 1.36, 0], [s * .31, .82, .06], .1, '#fff'); }),
+      dot(g => { for (const s of [-1, 1]) g.beam([s * .1, .84, 0], [s * .11, 0, 0], .15, '#fff'); }), dot(g => g.lathe(0, 0, 0, [[.19, 1.6], [.2, 1.72], [.13, 1.86], [0, 1.9]], 5, '#fff'))]; this.gone = new M.constructor().makeScale(0, 0, 0); for (const m of this.all = [this.torso, this.head, this.mouth, this.hair, this.arm, this.leg, this.brolly, this.splat, this.gun, this.vest, ...this.far]) for (let i = 0; i < m.count; i++) m.setMatrixAt(i, this.gone);
     // Points people can appear at
     this.spots = []; for (const p of city.paths) { const len = Math.hypot(p[2] - p[0], p[3] - p[1]), n = Math.max(1, Math.round(len / 7)); for (let i = 0; i <= n; i++) for (let k = 0; k < Math.max(1, Math.round(p[4])); k++) this.spots.push({ x: p[0] + (p[2] - p[0]) * i / n, z: p[1] + (p[3] - p[1]) * i / n, p }); }
-    for (let i = 0; i < MAX; i++) { const o = { i, alive: false, parts: [...Array(6)].map(() => ({ p: new V(), q: new Q(), fp: new V(), fq: new Q() })), pos: new V(), yaw: 0 }; this.list.push(o); }
+    this.spare = [...Array(FULL).keys()]; for (let i = 0; i < MAX; i++) { const o = { i, k: -1, alive: false, parts: [...Array(6)].map(() => ({ p: new V(), q: new Q(), fp: new V(), fq: new Q() })), pos: new V(), yaw: 0 }; this.list.push(o); }
   }
   y(o) { return o.path[5] ?? this.city.groundY(o.pos.x, o.pos.z); }
 
@@ -75,9 +80,11 @@ export class People {
   }
   // Someone standing on a boat (or anything else in world.movers with a `crew`). They go where it goes.
   crewUp(b, k, spot, g) {
-    const o = this.slot(g); if (!o) return; const p = b.obj.position; this.fill(o, [p.x, p.z, p.x + .01, p.z, 1, 1], p.x, p.z); Object.assign(o, { deck: { b, k, spot }, role: 'crew', state: 'stand', timer: 1e9, off: 0, brolly: false }); const kinds = spot[5]; if (kinds) this.give(o, pick(kinds)); else if (Math.random() < .85) this.give(o, randomKind()); this.paint(o, spot[4]); o.yaw = b.yaw + spot[3]; this.onDeck(o, 0, false);
+    const o = this.slot(g); if (!o) return; const p = b.obj.position; const w = v1.set(spot[0], spot[1], spot[2]).applyQuaternion(b.obj.quaternion).add(p).clone(); this.fill(o, [w.x, w.z, w.x + .01, w.z, 1, 1], w.x, w.z); Object.assign(o, { deck: { b, k, spot }, role: 'crew', state: 'stand', timer: 1e9, off: 0, brolly: false }); const kinds = spot[5]; if (kinds) this.give(o, pick(kinds)); else if (Math.random() < .85) this.give(o, randomKind()); this.paint(o, spot[4]); o.yaw = b.yaw + spot[3]; this.onDeck(o, 0, false);
   }
-  onDeck(o, dt, near) { const { b, spot } = o.deck, q = b.obj; o.pos.set(spot[0], spot[1], spot[2]).applyQuaternion(q.quaternion).add(q.position); if (o.state === 'stand') { const e = b.yaw + spot[3] - o.yaw; if (!near || !o.kind) o.yaw += Math.atan2(Math.sin(e), Math.cos(e)) * Math.min(1, dt * 3); else o.yaw += b.turn; } }
+  // Off the towel and into the crowd: chased, lured or knocked over.
+  leave(o) { (o.deck.b.empty ||= {})[o.deck.k] = this.now + 40; o.deck = null; o.role = null; const x = o.pos.x, z = o.pos.z; o.path = [x - 9, z, x + 9, z, 1]; o.len = 18; o.dx = 1; o.dz = 0; o.along = 9; o.off = 0; o.dir = Math.random() < .5 ? -1 : 1; if (o.timer > 99) o.timer = rnd(3, 9); }
+  onDeck(o, dt, near) { const { b, spot } = o.deck, q = b.obj; o.pos.set(spot[0], spot[1], spot[2]).applyQuaternion(q.quaternion).add(q.position); if (o.state === 'stand') { const e = b.yaw + spot[3] - o.yaw; if (!near || !o.kind || spot[6]) o.yaw += Math.atan2(Math.sin(e), Math.cos(e)) * Math.min(1, dt * 3); else o.yaw += b.turn; } }
   // The pram or board goes where they go, unless they have let go of it.
   haul(o, dt, t, snap) {
     const p = o.prop.position, f = o.role === 'pram' ? 1.1 * o.size : 0; if (!snap && (o.rag || o.state === 'up' || o.role === 'pram' && o.state === 'cross')) { if (o.role === 'sup') p.y = swell(p.x, p.z, t, this.sea) + o.path[5]; return; }
@@ -91,7 +98,7 @@ export class People {
     o.pos.set(x - o.dz * o.off, 0, z + o.dx * o.off); o.along = (o.pos.x - p[0]) * o.dx + (o.pos.z - p[1]) * o.dz; o.pos.y = this.y(o); o.yaw = Math.atan2(o.dx * o.dir, o.dz * o.dir);
   }
   // Clear someone away along with everything they were holding or wearing.
-  retire(o) { this.clearRag(o); if (o.item) this.scene.remove(o.item); if (o.extra) this.scene.remove(o.extra); if (o.prop) this.scene.remove(o.prop); o.item = o.extra = o.prop = o.kind = null; o.role = null; o.tag = null; o.alive = false; }
+  retire(o) { this.clearRag(o); this.drop(o); for (const m of this.far) m.setMatrixAt(o.i, this.gone); if (o.item) this.scene.remove(o.item); if (o.extra) this.scene.remove(o.extra); if (o.prop) this.scene.remove(o.prop); o.item = o.extra = o.prop = o.kind = null; o.role = null; o.tag = null; o.alive = false; }
   slot(g) { let best = this.list.find(o => !o.alive); if (best) return best; let bd = 0; for (const o of this.list) { if (o.tag || o.rag) continue; const d = Math.hypot(o.pos.x - g.x, o.pos.z - g.z); if (d > bd) { bd = d; best = o; } } return best; }
   // A particular person for a mission, standing on their mark.
   cast(tag, c, g) {
@@ -109,9 +116,21 @@ export class People {
   crowd(path, n, g) { const len = Math.hypot(path[2] - path[0], path[3] - path[1]); for (let i = 0; i < n; i++) { const o = this.slot(g); if (!o) return; const k = Math.random(); this.fill(o, path, path[0] + (path[2] - path[0]) * k, path[1] + (path[3] - path[1]) * k); o.off = rnd(-2.6, 2.6); o.speed = rnd(1.5, 2.4); if (Math.random() < .7) this.give(o, randomKind()); this.paint(o); } }
   give(o, kind) { o.kind = kind; o.item = this.loot.mesh(kind); this.scene.add(o.item); }
   paint(o, look = {}) {
-    const i = o.i, set = (m, k, h) => m.setColorAt(k, c.set(h)), sk = look.skin || pick(SKIN); set(this.torso, i, o.cop ? '#38506b' : look.shirt || pick(SHIRT)); set(this.head, i, sk); set(this.mouth, i, '#fff'); set(this.hair, i, look.hair || pick(HAIR)); set(this.arm, i * 2, sk); set(this.arm, i * 2 + 1, sk); set(this.arm, MAX * 2 + i, sk); const l = o.cop ? '#27323d' : look.legs || pick(LEGS); set(this.leg, i * 2, l); set(this.leg, i * 2 + 1, l); set(this.brolly, i, pick(SHIRT));
+    const skin = look.skin || pick(SKIN); o.col = { shirt: o.cop ? '#38506b' : look.shirt || (look.swim && Math.random() < .45 ? skin : pick(SHIRT)), skin, hair: look.hair || pick(HAIR), legs: o.cop ? '#27323d' : look.legs || (look.swim ? skin : pick(LEGS)), brolly: pick(SHIRT) };
+    [o.col.shirt, skin, o.col.legs, o.col.hair].forEach((h, n) => { this.far[n].setColorAt(o.i, c.set(h)); this.far[n].instanceColor.needsUpdate = true; }); this.tint(o); this.sort = 0;
+  }
+  tint(o) {
+    const i = o.k, C = o.col, set = (m, k, h) => m.setColorAt(k, c.set(h)); if (i < 0 || !C) return; set(this.torso, i, C.shirt); set(this.head, i, C.skin); set(this.mouth, i, '#fff'); set(this.hair, i, C.hair); set(this.arm, i * 2, C.skin); set(this.arm, i * 2 + 1, C.skin); set(this.arm, FULL * 2 + i, C.skin); set(this.leg, i * 2, C.legs); set(this.leg, i * 2 + 1, C.legs); set(this.brolly, i, C.brolly);
     for (const m of [this.torso, this.head, this.hair, this.arm, this.leg, this.brolly, this.mouth]) m.instanceColor.needsUpdate = true;
   }
+  // The nearest people get the detailed bodies. Whoever has one keeps it until somebody else is clearly closer.
+  drop(o) { const i = o.k; if (i < 0) return; o.k = -1; this.spare.push(i); for (const m of [this.torso, this.head, this.mouth, this.hair, this.brolly, this.splat]) m.setMatrixAt(i, this.gone); for (const m of [this.arm, this.leg]) { m.setMatrixAt(i * 2, this.gone); m.setMatrixAt(i * 2 + 1, this.gone); } this.arm.setMatrixAt(FULL * 2 + i, this.gone); }
+  share(g) {
+    for (const o of this.list) o.rank = !o.alive ? 1e9 : o.rag || o.state === 'up' ? -1 : Math.hypot(o.pos.x - g.x, o.pos.y - g.y, o.pos.z - g.z) - (o.k >= 0 ? 5 : 0) - (o.cop || o.tag ? 20 : 0);
+    const L = this.order ||= [...this.list]; L.sort((a, b) => a.rank - b.rank); L.forEach((o, n) => { if (n >= FULL || !o.alive) this.drop(o); }); for (let n = 0; n < FULL; n++) { const o = L[n]; if (o.alive && o.k < 0) { o.k = this.spare.pop(); this.tint(o); } }
+  }
+  // Somebody too far off to need arms that move
+  blob(o, t) { o.wasFar = -1; const s = o.size, d = o.deck?.spot[6], sit = d && (o.state === 'stand' || !o.deck.b.beach); q1.setFromAxisAngle(UP, o.yaw); v1.set(s * 1.05, s, s * 1.05); v2.copy(o.pos); v2.y += sit ? (d.h - .82) * s : o.moving ? Math.abs(Math.cos(o.phase)) * .05 : 0; M.compose(v2, q1, v1); for (const n of [0, 1, 3]) this.far[n].setMatrixAt(o.i, M); if (sit) { v2.set(0, d.h, 0).applyQuaternion(q1).add(o.pos); q2.setFromAxisAngle(v1.set(1, 0, 0), -d.leg); q1.multiply(q2); va.set(0, -.82, 0).applyQuaternion(q1); v2.add(va); M.compose(v2, q1, v1.set(s, s, s)); } this.far[2].setMatrixAt(o.i, M); if (o.item) { o.item.visible = false; o.item.position.copy(o.pos); o.item.position.y += 1.2; } if (o.extra) o.extra.visible = false; }
   // The gull takes whatever this person has.
   take(o) { const k = o.kind; if (o.item) this.scene.remove(o.item); o.item = null; o.kind = null; if (k === 'wig') o.bald = true; if (EASY.has(o.state)) return k; o.state = 'cross'; o.timer = rnd(3, 5); o.fist = 1; o.hold = 0; if (o.role === 'pram') o.cry = 7; return k; }
   itemPos(o, out = new V()) { return o.item ? out.copy(o.item.position) : out.copy(o.pos).setY(o.pos.y + 1.2); }
@@ -129,7 +148,7 @@ export class People {
   }
 
   knock(o, dir, power) {
-    if (o.rag || !o.alive) return false; if (o.deck) (o.deck.b.empty ||= {})[o.deck.k] = this.now + 25; const live = this.list.filter(p => p.rag); if (live.length > 6) { live.sort((a, b) => b.ragT - a.ragT); this.clearRag(live[0]); live[0].state = 'walk'; }
+    if (o.rag || !o.alive) return false; if (o.deck) (o.deck.b.empty ||= {})[o.deck.k] = this.now + 25; if (o.k < 0) this.pose(o, this.now, false); this.sort = 0; const live = this.list.filter(p => p.rag); if (live.length > 6) { live.sort((a, b) => b.ragT - a.ragT); this.clearRag(live[0]); live[0].state = 'walk'; }
     if (o.kind) { const p = this.itemPos(o), k = o.kind; this.scene.remove(o.item); o.item = null; o.kind = null; if (k === 'wig') o.bald = true; o.dropped = this.loot.drop(k, p, new V(dir.x * power * .3 + rnd(-1, 1), rnd(4, 7), dir.z * power * .3 + rnd(-1, 1))); }
     const R = this.phys.R, w = this.phys.world, gr = this.phys.pack(GROUP.RAG, GROUP.STATIC), C = R.ColliderDesc, B = [];
     const shapes = [C.capsule(.14, .2), C.ball(.19), C.capsule(.2, .07), C.capsule(.2, .07), C.capsule(.28, .09), C.capsule(.28, .09)];
@@ -144,10 +163,14 @@ export class People {
   update(dt, t, gull, game) {
     const g = gull.pos; let spawned = 0; this.now = t;
     if ((this.look = (this.look || 0) - dt) < 0) { this.look = .7; for (const [p, n, role] of this.city.regulars || []) { const d = Math.hypot(p[0] - g.x, p[1] - g.z); if (d < 16 || d > 110 || this.list.filter(o => o.alive && o.path === p).length >= n) continue; if (role === 'sup' && this.list.filter(o => o.alive && o.role === 'sup').length >= 6) continue; const o = this.slot(g), k = Math.random(); if (o) { this.fill(o, p, p[0] + (p[2] - p[0]) * k, p[1] + (p[3] - p[1]) * k); if (role) this.equip(o, role); else this.give(o, randomKind()); this.paint(o); } } } // places that always have somebody in them
-    if ((this.look2 = (this.look2 || 0) - dt) < 0) { this.look2 = .5; let n = this.list.filter(o => o.alive && o.deck).length; for (const b of this.boats || []) { const d = b.obj.position.distanceTo(g); if (d > 120) continue; b.crew.forEach((spot, k) => { if (n < 10 && !(b.empty?.[k] > t) && !this.list.some(o => o.alive && o.deck?.b === b && o.deck.k === k)) { n++; this.crewUp(b, k, spot, g); } }); } }
+    if ((this.look2 = (this.look2 || 0) - dt) < 0) { // boats, tour buses and the beach fill up as the gull gets near
+      this.look2 = .5; const held = new Map(); const n = [0, 0]; for (const o of this.list) if (o.alive && o.deck) { n[o.deck.b.beach ? 1 : 0]++; let s = held.get(o.deck.b); if (!s) held.set(o.deck.b, s = new Set()); s.add(o.deck.k); }
+      for (const b of this.crews || []) b.off = b.obj.position.distanceTo(g); this.crews?.sort((a, b) => a.off - b.off); for (const b of this.crews || []) { const d = b.off; if (d > (b.beach ? 150 : 128)) continue; const s = held.get(b); b.crew.forEach((spot, k) => { if (n[b.beach ? 1 : 0] >= (b.beach ? 34 : 30) || b.empty?.[k] > t || s?.has(k)) return; if (b.beach) { const e = Math.hypot(b.obj.position.x + spot[0] - g.x, b.obj.position.z + spot[2] - g.z); if (e > 105 || (e < 45 && !game.fresh && t > 3)) return; } n[b.beach ? 1 : 0]++; this.crewUp(b, k, spot, g); }); }
+    }
+    if ((this.sort = (this.sort || 0) - dt) <= 0) { this.sort = .3; this.share(g); }
     for (const o of this.list) {
       if (!o.alive) { if (spawned < 2) { spawned++; this.spawn(o, g, game.fresh); } continue; }
-      const dx = g.x - o.pos.x, dz = g.z - o.pos.z, far = Math.hypot(dx, dz); if (far > 150 || (o.cop && !o.tag && this.heat < 1 && far > 45)) { this.retire(o); continue; }
+      const dx = g.x - o.pos.x, dz = g.z - o.pos.z, far = Math.hypot(dx, dz); if (far > (o.deck?.b.beach ? 116 : 150) || (o.cop && !o.tag && this.heat < 1 && far > 45)) { this.retire(o); continue; }
       o.cool = Math.max(0, o.cool - dt); o.startled = Math.max(0, o.startled - dt); o.splatted = Math.max(0, o.splatted - dt); o.under = Math.max(0, o.under - dt); o.timer -= dt;
       if (o.cry > 0 && o.prop) { o.cry -= dt; if (far < 50 && (o.tear = (o.tear || 0) - dt) < 0) { o.tear = .07; const s = Math.random() < .5 ? -1 : 1, p = o.prop.position; this.fx.add(v1.set(p.x + s * .06, p.y + 1.02, p.z), v2.set(s * rnd(.6, 1.5), rnd(1.4, 2.4), rnd(-.5, .5)), '#8fe0f2', .7, [.5, .5, .5], 7); } }
       if (o.rag) { if (o.prop) this.haul(o, dt, t); this.ragdoll(o, dt, game); continue; }
@@ -169,10 +192,10 @@ export class People {
         o.yaw += Math.atan2(Math.sin(want - o.yaw), Math.cos(want - o.yaw)) * Math.min(1, dt * 6); if (el <= 1.2) { o.pos.x += ex * Math.min(1, dt * 4); o.pos.z += ez * Math.min(1, dt * 4); }
       }
       if (move && !(o.state === 'walk' && !o.cop)) { const nx = o.pos.x + Math.sin(o.yaw) * move * dt, nz = o.pos.z + Math.cos(o.yaw) * move * dt; if (this.free(o, nx, nz, move)) { o.pos.x = nx; o.pos.z = nz; } } else if (move) { o.pos.x += Math.sin(o.yaw) * move * dt; o.pos.z += Math.cos(o.yaw) * move * dt; }
-      if (o.deck) { move = 0; if (o.state === 'walk' || o.state === 'lure') { o.state = 'stand'; o.timer = 1e9; } this.onDeck(o, dt, near); }
-      else o.pos.y = this.y(o); o.phase += dt * (move ? 2.6 + Math.abs(move) * 1.9 : 0) * (move < 0 ? -1 : 1); o.moving = Math.abs(move); if (o.state === 'freeze' && far < 45 && (o.spin = (o.spin || 0) - dt) < 0) { o.spin = .11; const a = t * 6; this.fx.add(v1.set(o.pos.x + Math.sin(a) * .3, o.pos.y + 2.35, o.pos.z + Math.cos(a) * .3), v2.set(0, 0, 0), '#ffffff', .75, [.7, .7, .7], 0); } if (o.role === 'sup') o.pos.y += swell(o.pos.x, o.pos.z, t, this.sea); if (o.prop) this.haul(o, dt, t); this.pose(o, t, near); this.draw(o, t);
+      if (o.deck?.b.beach && (o.state === 'flee' || o.state === 'lure')) this.leave(o); if (o.deck) { move = 0; if (o.state === 'walk' || o.state === 'lure') { o.state = 'stand'; o.timer = 1e9; } this.onDeck(o, dt, near); }
+      else o.pos.y = this.y(o); o.phase += dt * (move ? 2.6 + Math.abs(move) * 1.9 : 0) * (move < 0 ? -1 : 1); o.moving = Math.abs(move); if (o.state === 'freeze' && far < 45 && (o.spin = (o.spin || 0) - dt) < 0) { o.spin = .11; const a = t * 6; this.fx.add(v1.set(o.pos.x + Math.sin(a) * .3, o.pos.y + 2.35, o.pos.z + Math.cos(a) * .3), v2.set(0, 0, 0), '#ffffff', .75, [.7, .7, .7], 0); } if (o.role === 'sup') o.pos.y += swell(o.pos.x, o.pos.z, t, this.sea); if (o.prop) this.haul(o, dt, t); if (o.k < 0) { this.blob(o, t); if (o.prop) o.prop.visible = far < 95; continue; } if (o.wasFar !== o.k) { o.wasFar = o.k; for (const m of this.far) m.setMatrixAt(o.i, this.gone); } this.pose(o, t, near); this.draw(o, t);
     }
-    for (const m of [this.torso, this.head, this.mouth, this.hair, this.arm, this.leg, this.brolly, this.splat, this.gun, this.vest]) m.instanceMatrix.needsUpdate = true;
+    this.guns(); for (const m of this.all) m.instanceMatrix.needsUpdate = true;
   }
   free(o, x, z, move = 1) { // keep runners off the sea, the edge and out of walls
     if (o.path[5] !== undefined) { const p = o.path, a = (x - p[0]) * o.dx + (z - p[1]) * o.dz, b = -(x - p[0]) * o.dz + (z - p[1]) * o.dx; return a > -1 && a < o.len + 1 && Math.abs(b) < (o.role === 'sup' ? 5 : 1.4); }
@@ -183,10 +206,14 @@ export class People {
     const put = (k, x, y, z, rx, rz, L) => { q1.setFromEuler(E.set(rx, 0, rz)); v2.set(0, -L, 0).applyQuaternion(q1); v2.x += x; v2.y += y + bob; v2.z += z; v2.multiplyScalar(s).applyQuaternion(qy).add(o.pos); P[k].p.copy(v2); P[k].q.copy(qy).multiply(q1); };
     const st = o.state, lean = st === 'flee' ? .25 : st === 'laugh' ? .42 + Math.sin(t * 13 + o.i) * .1 : st === 'mosh' ? .15 + Math.abs(Math.sin(t * 8.5 + o.i * .1)) * .6 : 0; put(0, 0, 1.12, 0, lean, Math.sin(t * 1.3 + o.i) * .02, 0); if (st === 'laugh' || st === 'mosh') put(1, 0, 1.63 - lean * .16, lean * .42, st === 'laugh' ? -.3 + Math.sin(t * 13 + o.i) * .2 : lean * 1.2, Math.sin(o.i) * .2, 0); else put(1, 0, 1.63, lean * .3, st === 'freeze' ? .1 : (near ? -.25 : 0) + (o.fist ? -.2 : 0) + (o.bent && LICK.has(o.kind) ? o.lick * .3 : 0), st === 'freeze' ? .5 : 0, 0);
     let aR = -sw * run, aL = sw * run, zR = .12, zL = -.12; if (o.kind && !LOOT[o.kind].head && !LOOT[o.kind].chest) { aR = -1.25; zR = .02; } if (o.brolly) { aL = -2.2; zL = .1; } if (o.fist) { aR = -2.7 + Math.sin(t * 16 + o.i) * .35; zR = .1; } if (o.state === 'flee' || o.startled > 0) { aR = -2.8 + Math.sin(t * 19) * .3; aL = -2.8 - Math.sin(t * 19) * .3; zR = -.35; zL = .35; } if (st === 'laugh') { aR = aL = -.95 + Math.sin(t * 13 + o.i) * .12; zR = -.6; zL = .6; } else if (st === 'freeze') { aR = -1.5; aL = .5; } else if (st === 'mosh') { aR = -2.9 + Math.sin(t * 8.5) * .2; aL = o.i % 2 ? -2.9 : -.4; } else if (st === 'lure') { aR = -1.9 + Math.sin(o.phase) * .3; aL = -1.9 - Math.sin(o.phase) * .3; } else if (st === 'ears') { aR = aL = -2.5; zR = -.62; zL = .62; } else if (o.cop && st !== 'flee') { aR = -1.5; aL = -1.35; zL = .35; }
+    const D0 = o.deck?.spot[6], sit = D0 && (st === 'stand' || !o.deck.b.beach); if (sit && !o.fist && !o.startled) { aL = -.55 - D0.lean * .5; if (!o.kind || LOOT[o.kind].head || LOOT[o.kind].chest) aR = -.55 - D0.lean * .5; }
     const calm = !o.fist && !o.startled && (st === 'walk' || st === 'stand'); if (calm && o.role === 'pram') { aR = aL = -1.02; zR = zL = 0; } else if (calm && sup && o.kind) { const k = Math.sin(t * 2.1 + o.i); aR = -1.95 + k * .16; aL = -.8 + k * .3; zR = -.12; zL = -.04; }
     put(PART.armL, -.26, 1.34, 0, aL, zL, .27); put(PART.armR, .26, 1.34, 0, aR, zR, .27); put(PART.legL, -.1, .82, 0, -sw * run, 0, .36); put(PART.legR, .1, .82, 0, sw * run, 0, .36);
+    if (sit) { // hips on the seat, leaning back by lean, legs out by leg. On the beach they lie further back
+      const h = D0.h / s, b = D0.lean + (st === 'stand' ? Math.sin(t * .7 + o.i) * .02 : 0), C = Math.cos(b), N = Math.sin(b); put(0, 0, h + .3 * C, -.3 * N, -b, 0, 0); put(1, 0, h + .81 * C, -.81 * N, -b * .45 - (near ? .2 : 0), Math.sin(t * .5 + o.i) * .12, 0); for (const [k, x, a, z] of [[PART.armL, -.26, aL, zL], [PART.armR, .26, aR, zR]]) put(k, x, h + .52 * C, -.52 * N, a - (b > .9 ? .3 : 0), z, .27); put(PART.legL, -.1, h, 0, -D0.leg, -.06, .36); put(PART.legR, .1, h, 0, -D0.leg + (D0.bent || 0), .06, .36);
+    }
     // An elbow: phone to the ear, or ice cream to the mouth and back
-    o.lick = Math.max(0, Math.sin(t * 1.5 + o.i * 1.7)) ** .6; o.bent = calm && !!o.kind && (o.kind === 'mobile' || LICK.has(o.kind)); if (o.bent) {
+    o.lick = Math.max(0, Math.sin(t * 1.5 + o.i * 1.7)) ** .6; o.bent = calm && !sit && !!o.kind && (o.kind === 'mobile' || LICK.has(o.kind)); if (o.bent) {
       const hand = o.kind === 'mobile' ? [.235, 1.5, .1] : [.2 - o.lick * .1, .86 + o.lick * .13, .52 - o.lick * .1], S = va.set(.25, 1.3, 0), H = vb.set(...hand), D = vc.subVectors(H, S), d = Math.min(.59, D.length()), pole = vd.set(.75, -.6, -.1); D.normalize(); pole.addScaledVector(D, -pole.dot(D)).normalize(); const el = ve.copy(S).addScaledVector(D, d / 2).addScaledVector(pole, Math.sqrt(Math.max(0, .09 - d * d / 4))); o.ua ||= { p: new V(), q: new Q(), k: 1 }; o.fa ||= new V();
       const seg = (A, B, p, q) => { v1.subVectors(A, B); const l = v1.length(); q1.setFromUnitVectors(UP, v1.divideScalar(l)); p.addVectors(A, B).multiplyScalar(.5); p.y += bob; p.multiplyScalar(s).applyQuaternion(qy).add(o.pos); q.copy(qy).multiply(q1); return l / .6; };
       o.ua.k = seg(S, el, o.ua.p, o.ua.q); o.fk = seg(el, H, P[3].p, P[3].q); o.fa.copy(H); o.fa.y += bob; o.fa.multiplyScalar(s).applyQuaternion(qy).add(o.pos);
@@ -198,24 +225,26 @@ export class People {
     const p = o.parts[0].p; o.pos.set(p.x, o.pos.y, p.z); if (wet > 2 && !o.swim) { o.swim = 1; game.splash(p, o); } this.draw(o, o.ragT * 3);
     if (p.y < -12) { this.retire(o); return; }
     if (o.swim) { if (o.ragT > 12) this.retire(o); return; }
-    if ((o.ragT > 3.2 && sp < .6) || o.ragT > 8) { this.clearRag(o); for (const q of o.parts) { q.fp.copy(q.p); q.fq.copy(q.q); } const gy = this.y(o); if (o.deck) { this.retire(o); return; } if (Math.abs(p.y - gy) > 2.4 || gy < .1) { this.retire(o); return; } o.pos.set(p.x, gy, p.z); o.state = 'up'; o.upT = 0; o.moving = 0; o.along = (o.pos.x - o.path[0]) * o.dx + (o.pos.z - o.path[1]) * o.dz; }
+    if ((o.ragT > 3.2 && sp < .6) || o.ragT > 8) { this.clearRag(o); for (const q of o.parts) { q.fp.copy(q.p); q.fq.copy(q.q); } const gy = this.y(o); if (o.deck?.b.beach) { o.pos.set(p.x, gy, p.z); this.leave(o); } if (o.deck) { this.retire(o); return; } if (Math.abs(p.y - gy) > 2.4 || gy < .1) { this.retire(o); return; } o.pos.set(p.x, gy, p.z); o.state = 'up'; o.upT = 0; o.moving = 0; o.along = (o.pos.x - o.path[0]) * o.dx + (o.pos.z - o.path[1]) * o.dz; }
   }
   draw(o, t) {
-    const veil = this.eye && v2.set(o.pos.x, o.pos.y + 1.2, o.pos.z).distanceToSquared(this.eye) < 2.6, i = o.i, s = veil ? .0001 : o.size, P = o.parts, // whoever is right in front of the camera steps out of shot
+    if (o.k < 0) return;
+    const veil = this.eye && v2.set(o.pos.x, o.pos.y + 1.2, o.pos.z).distanceToSquared(this.eye) < 2.6, i = o.k, s = veil ? .0001 : o.size, P = o.parts, // whoever is right in front of the camera steps out of shot
       S = v1.set(s, s, s), hide = m => M.makeScale(0, 0, 0), W = v2.set(s * o.wide, s, s * o.wide), T = P[0], H = P[1];
     M.compose(T.p, T.q, W); this.torso.setMatrixAt(i, M); M.compose(H.p, H.q, S); this.head.setMatrixAt(i, M);
     const on = (m, k, x, y, z, sc = s) => { q1.copy(H.q); m.setMatrixAt(k, M.compose(new V(x, y, z).multiplyScalar(s).applyQuaternion(H.q).add(H.p), H.q, new V(sc, sc, sc))); }, off = (m, k) => m.setMatrixAt(k, hide());
     if (o.startled > 0 || o.rag || o.state === 'flee' || o.state === 'laugh' || o.state === 'mosh' || o.fist === 1) on(this.mouth, i, 0, -.095, .155); else on(this.mouth, i, 0, -.085, .152, s * (o.bent ? o.kind === 'mobile' ? .3 + Math.abs(Math.sin(t * 9 + o.i) * Math.sin(t * 2.3 + o.i)) * .5 : .4 + o.lick * .4 : .42));
     if (o.bald || (o.kind === 'wig')) off(this.hair, i); else on(this.hair, i, 0, .045, -.012); if (o.splatted > 0) on(this.splat, i, 0, .17, .02, s * 1.15); else off(this.splat, i);
-    this.arm.setMatrixAt(i * 2, M.compose(P[2].p, P[2].q, S)); const bent = o.bent && !o.rag; this.arm.setMatrixAt(i * 2 + 1, M.compose(P[3].p, P[3].q, bent ? va.set(s, s * o.fk, s) : S)); if (bent) this.arm.setMatrixAt(MAX * 2 + i, M.compose(o.ua.p, o.ua.q, va.set(s, s * o.ua.k, s))); else off(this.arm, MAX * 2 + i); this.leg.setMatrixAt(i * 2, M.compose(P[4].p, P[4].q, S)); this.leg.setMatrixAt(i * 2 + 1, M.compose(P[5].p, P[5].q, S));
+    this.arm.setMatrixAt(i * 2, M.compose(P[2].p, P[2].q, S)); const bent = o.bent && !o.rag; this.arm.setMatrixAt(i * 2 + 1, M.compose(P[3].p, P[3].q, bent ? va.set(s, s * o.fk, s) : S)); if (bent) this.arm.setMatrixAt(FULL * 2 + i, M.compose(o.ua.p, o.ua.q, va.set(s, s * o.ua.k, s))); else off(this.arm, FULL * 2 + i); this.leg.setMatrixAt(i * 2, M.compose(P[4].p, P[4].q, S)); this.leg.setMatrixAt(i * 2 + 1, M.compose(P[5].p, P[5].q, S));
     if (o.brolly) { const hand = new V(0, -.3, 0).multiplyScalar(s).applyQuaternion(P[2].q).add(P[2].p); q1.setFromAxisAngle(new V(0, 1, 0), o.yaw); this.brolly.setMatrixAt(i, M.compose(hand, q1, S)); } else off(this.brolly, i);
-    if (i < 6) { off(this.gun, i); off(this.vest, i); } if (o.cop) { const k = this.copSlot(o); if (k >= 0) { this.vest.setMatrixAt(k, M.compose(T.p, T.q, W)); const hand = new V(0, -.3, .06).multiplyScalar(s).applyQuaternion(P[3].q).add(P[3].p); q1.setFromAxisAngle(new V(0, 1, 0), o.yaw); this.gun.setMatrixAt(k, M.compose(hand, q1, S)); } }
-    if (o.extra) { o.extra.position.copy(T.p); o.extra.quaternion.copy(T.q); o.extra.scale.set(s * o.wide, s, s * o.wide); }
+    if (o.cop) { const k = this.copSlot(o); if (k >= 0) { this.vest.setMatrixAt(k, M.compose(T.p, T.q, W)); const hand = new V(0, -.3, .06).multiplyScalar(s).applyQuaternion(P[3].q).add(P[3].p); q1.setFromAxisAngle(new V(0, 1, 0), o.yaw); this.gun.setMatrixAt(k, M.compose(hand, q1, S)); } }
+    if (o.extra) { o.extra.visible = true; o.extra.position.copy(T.p); o.extra.quaternion.copy(T.q); o.extra.scale.set(s * o.wide, s, s * o.wide); }
     if (o.prop) o.prop.visible = !veil; if (o.item && o.prop) { // in the pram, or a paddle held in both hands
       o.item.visible = !veil; if (o.role === 'pram') { o.item.position.set(0, o.kind === 'dummy' ? .82 : .8, o.kind === 'dummy' ? -.09 : -.2).applyQuaternion(o.prop.quaternion).add(o.prop.position); o.item.quaternion.copy(o.prop.quaternion).multiply(q1.setFromAxisAngle(UP, Math.PI)); }
       else { const A = va.set(0, -.29, 0).multiplyScalar(s).applyQuaternion(P[3].q).add(P[3].p), B = vb.set(0, -.29, 0).multiplyScalar(s).applyQuaternion(P[2].q).add(P[2].p), D = vc.subVectors(A, B).normalize(); o.item.position.copy(A).addScaledVector(D, -.8); o.item.quaternion.setFromUnitVectors(UP, D); }
     } else if (o.item && o.bent) { o.item.visible = !veil; o.item.position.copy(o.fa); o.item.quaternion.setFromAxisAngle(UP, o.yaw); }
     else if (o.item) { o.item.visible = !veil; const hd = LOOT[o.kind].head; if (LOOT[o.kind].chest) { o.item.position.copy(new V(0, -.02, .02).multiplyScalar(s).applyQuaternion(T.q).add(T.p)); o.item.quaternion.copy(T.q); } else if (hd) { o.item.position.copy(new V(0, .14, 0).multiplyScalar(s).applyQuaternion(H.q).add(H.p)); o.item.quaternion.copy(H.q); } else { o.item.position.copy(new V(0, -.3, .02).multiplyScalar(s).applyQuaternion(P[3].q).add(P[3].p)); q1.setFromAxisAngle(new V(0, 1, 0), o.yaw); o.item.quaternion.copy(q1); } }
   }
+  guns() { let n = 0; for (const o of this.list) if (o.alive && o.cop) { if (o.k < 0 && n < 6) { this.gun.setMatrixAt(n, this.gone); this.vest.setMatrixAt(n, this.gone); } n++; } for (; n < 6; n++) { this.gun.setMatrixAt(n, this.gone); this.vest.setMatrixAt(n, this.gone); } }
   copSlot(o) { let k = 0; for (const q of this.list) { if (q === o) return k < 6 ? k : -1; if (q.alive && q.cop) k++; } return -1; }
 }

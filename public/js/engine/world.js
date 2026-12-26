@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Mesher, shade, rng, shape } from './mesher.js';
 import { Ride } from './rides.js';
 import { boats } from './sea.js';
+import { traffic } from './town.js';
 export { shape as shapeOf };
 
 /* ---------- Textures, all drawn in code ---------- */
@@ -136,7 +137,8 @@ export function buildWorld(city, scene, phys, mats) {
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#4b6a6e' }))); }
   bulbs.forEach((p, i) => { bm.setMatrixAt(i, M4.makeTranslation(...p)); bm.setColorAt(i, bc[i % 4]); }); scene.add(bm);
 
-  sky(scene, city, W); hills(scene, mats, city); sea(scene, city, W); windfarm(scene, city, W, phys); traffic(scene, city, W, phys, mats); boats(scene, W, phys, mats, city.fleet || []); W.perches = [...rides]; // anything the gull can settle on: fairground rides, and loose paddle boards
+  sky(scene, city, W); hills(scene, mats, city); sea(scene, city, W); windfarm(scene, city, W, phys); traffic(scene, city, W, phys, mats); boats(scene, W, phys, mats, city.fleet || []); W.beach = Object.values((city.beds || []).reduce((o, b) => { const k = Math.floor(b[0] / 50), q = o[k] ||= { obj: { position: new THREE.Vector3(k * 50 + 25, 0, 26), quaternion: new THREE.Quaternion() }, yaw: 0, turn: 0, beach: true, crew: [] }; q.crew.push([b[0] - k * 50 - 25, b[1], b[2] - 26, ...b.slice(3)]); return o; }, {})); // sunbathers, in 50 m lots
+  W.perches = [...rides]; // anything the gull can settle on: fairground rides, and loose paddle boards
 
   let look = 0; W.update = (dt, t, focus) => {
     if ((look -= dt) < 0) { look = .4; for (const me of st) { const s = me.geometry.boundingSphere; me.visible = Math.hypot(s.center.x - focus.x, s.center.z - focus.z) - s.radius < 880; } for (const v of movers) if (v.car) v.obj.visible = v.obj.position.distanceTo(focus) < 620; }
@@ -225,28 +227,6 @@ function windfarm(scene, city, W, phys) {
   phys.solid({ t: 'box', p: [(f.x0 + f.x1) / 2 + 40, 16.5, f.z0 - 40], h: [13, 7.5, 9], ry: 0 });
   W.turbines = at.map(t => ({ x: t[0] + sn * 1.8, y: H + 1.6, z: t[1] + cs * 1.8 }));
   let tick = 0; W.farm = t => { if (tick++ % 2) return; at.forEach((a, i) => { E.set(0, TURN + Math.PI, t * a[4] + a[3]); B.setMatrixAt(i, M.compose(P.set(a[0] - sn * 4, H, a[1] - cs * 4), Q.setFromEuler(E), S)); }); B.instanceMatrix.needsUpdate = true; }; W.farm(0); B.computeBoundingSphere(); B.boundingSphere.radius += 30;
-}
-
-function traffic(scene, city, W, phys, mats) {
-  const cols = ['#d6405a', '#3f8fc0', '#efb23c', '#f7f1e2', '#59b0a4', '#38444a', '#e8875b'], r = rng(21);
-  const car = c => g => {
-    g.box(0, .35, 0, 1.8, .75, 4, c, { ao: .7 }); g.box(0, 1.1, -.25, 1.6, .65, 2.1, '#8fb9c6'); g.box(0, 1.7, -.25, 1.62, .1, 2.1, c); for (const x of [-.78, .78]) for (const z of [-1.2, .7]) g.box(x, 1.1, z, .1, .65, .12, c);
-    for (const x of [-.85, .85]) for (const z of [-1.3, 1.3]) g.box(x, 0, z, .3, .7, .75, '#24282c'); for (const x of [-.6, .6]) { g.box(x, .65, 2.01, .4, .22, .05, '#fff3c4'); g.box(x, .65, -2.01, .4, .2, .05, '#c8324f'); }
-  };
-  const bus = g => {
-    g.box(0, .4, 0, 2.5, 4.1, 9.6, '#f6e7c4', { ao: .75, top: '#e9dcc0' }); g.box(0, .4, 0, 2.54, .9, 9.64, '#c8324f'); g.box(0, 2.35, 0, 2.54, .35, 9.64, '#c8324f');
-    for (const y of [1.45, 3]) { g.box(0, y, 0, 2.56, .75, 8.9, '#5d8798'); g.box(0, y, 0, 2.3, .8, 9.66, '#5d8798'); for (let z = -4; z <= 4; z += 1.35) g.box(0, y, z, 2.6, .75, .14, '#f6e7c4'); }
-    for (const x of [-1.15, 1.15]) for (const z of [-3, 3]) g.box(x, 0, z, .35, .95, .95, '#24282c');
-  };
-  for (const l of city.traffic) {
-    const [x0, z0] = l.from, [x1, z1] = l.to, len = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / len, dz = (z1 - z0) / len, n = l.cars + l.buses;
-    for (let i = 0; i < n; i++) {
-      const big = i < l.buses, g = new Mesher(1e6); (big ? bus : car(cols[Math.floor(r() * 7)]))(g); const obj = g.group(mats); scene.add(obj);
-      let s = (i + r() * .6) / n * len; const v = 8.5, y = 6.05; obj.rotation.y = Math.atan2(dx, dz); obj.position.set(x0 + dx * s, y, z0 + dz * s);
-      const mv = { obj, prev: obj.position.clone(), delta: new THREE.Vector3(), car: true, big, left: len - s, honk: 0, stop: 0, tick(o, t, dt) { mv.stop = Math.max(0, mv.stop - dt); mv.honk = Math.max(0, mv.honk - dt); if (mv.stop > 0) return; s = (s + v * dt) % len; mv.left = len - s; o.position.set(x0 + dx * s, y, z0 + dz * s); } };
-      mv.body = phys.kinematic(big ? { w: 2.5, h: 4.5, d: 9.6 } : { w: 1.8, h: 1.75, d: 3.9 }, obj.position, obj.quaternion); W.movers.push(mv);
-    }
-  }
 }
 
 /* ---------- Map picture ---------- */

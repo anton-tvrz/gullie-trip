@@ -30,6 +30,17 @@ const water = [-1080, -1000, -920, -840, -640, -560, -480, -400, -220, -150, -80
 
 const lift = { y: 2.95, open: true }; // the i360 pod: where it is, and whether you can walk in
 
+// Everywhere on the beach somebody could lie down: [x, y, z, facing, look, kinds, how they sit]. Filled in as the beach is drawn.
+const beds = [], CHAIR = { h: .5, lean: .62, leg: 1.25 }, TOWEL = [{ h: .2, lean: 1.3, leg: 1.57 }, { h: .2, lean: .42, leg: 1.57, bent: .5 }, { h: .2, lean: .95, leg: 1.57 }], BAG = ['shades', 'sunhat', 'headphones', 'phone', 'handbag', 'bottle', 'icecream', 'wallet', 'chips', 'pasty', 'cone', 'camera'];
+const bed = (x, z, ry, how) => beds.push([x, groundY(x, z) + .03, z, ry, { swim: true }, BAG, how]);
+const towel = (m, x, z, ry, c) => { m.at(x, groundY(x, z), z, ry, () => { m.box(0, 0, .3, .95, .05, 1.9, c); for (const k of [-.55, .95]) m.box(0, .045, k, .95, .012, .14, WHITE); }); bed(x, z, ry, TOWEL[beds.length % 3]); };
+
+// Open-top tour buses: a loop of road, the stops along it (x, z, name, which side the kerb is) and how many buses
+const tours = [
+  { buses: 5, loop: [[54.6, -11.2], [54.6, -163], [3.4, -163], [3.4, -6.9], [-622.3, -6.9], [-622.3, -80], [-116.2, -80], [-116.2, -58], [-107.7, -46], [-107.7, -11.2]], stops: [[-24, -6.9, 'the pier', 0, 1], [-250, -6.9, 'the i360', 0, 1], [-512, -6.9, 'the beach huts', 0, 1], [-450, -80, 'Hove', 0, -1], [54.6, -50, 'Old Steine', -1, 0], [3.4, -116, 'the Pavilion', 1, 0]] },
+  { buses: 2, loop: [[59.4, -11.2], [483, -11.2], [483, -69.7], [59.4, -69.7]], stops: [[200, -11.2, 'the seafront', 0, -1], [440, -11.2, 'the marina', 0, -1], [270, -69.7, 'Kemptown', 0, 1]] }
+];
+
 /* ---------- Landmarks ---------- */
 const landmarks = [
   {
@@ -440,7 +451,7 @@ const squares = [ // lawns with terraces round them
 
 /* ---------- Where people walk: x0, z0, x1, z1, how busy, fixed height ---------- */
 const paths = [
-  [-1100, -2.4, -425, -2.4, 1.6], [-417, -2.4, 500, -2.4, 3], [-420, 7, -362, 7, 3], [-344, 7, -282, 7, 3], [-221, 7, -30, 7, 3], [-364, 24, -221, 24, 1.4], [60, 8, 430, 8, 1.2], [-706, 11, -440, 11, 1.8], [-742, 40.5, -708, 13, 1], [-1100, 41, -742, 41, 1.6], [-748, 32, -800, 32, 1], [-880, 8.6, -825, 8.6, 1.4], [-900, 10, -900, 36, 1.4], [-880, 10, -880, 36, 1.4], [-1080, 37.6, -980, 37.6, 2], [-1004, 12.4, -1004, 36, 1.5], [-706, 21, -600, 21, 1], [-420, 22, -24, 23, 1.5], [24, 26, 420, 26, .8], [-560, 22, -440, 22, 1],
+  [-1100, -2.4, -425, -2.4, 1.6], [-417, -2.4, 500, -2.4, 4], [-420, 7, -362, 7, 5], [-344, 7, -282, 7, 5], [-221, 7, -30, 7, 6], [-364, 24, -221, 24, 1.4], [60, 8, 430, 8, 3], [-706, 11, -440, 11, 1.8], [-742, 40.5, -708, 13, 1], [-1100, 41, -742, 41, 1.6], [-748, 32, -800, 32, 1], [-880, 8.6, -825, 8.6, 1.4], [-900, 10, -900, 36, 1.4], [-880, 10, -880, 36, 1.4], [-1080, 37.6, -980, 37.6, 2], [-1004, 12.4, -1004, 36, 1.5], [-706, 21, -600, 21, 2], [-420, 22, -24, 23, 4], [24, 26, 420, 26, 3], [-560, 22, -440, 22, 2], ...[...Array(18).keys()].map(i => { const x = -1068 + i * 84, z = 33 + Math.max(shore(x), shore(x + 76)); return [x, z, x + 76, z, 1.6]; }).filter(p => Math.abs((p[0] + p[2]) / 2 + 730) > 50), // the last lot walk along the water's edge, between the groynes
   ...pierPaths, ...housePaths,
   [-1100, -16.4, -122, -16.4, 1.2], [66, -16.4, 540, -16.4, 1], [-1100, -84.6, -122, -84.6, 1.4], [-1100, -72, -122, -72, 1], [-631, -200, -631, -22, 1], [-609, -200, -609, -22, 1], [-584, -26, -558, -26, 1],
   [-118.4, -270, -118.4, -90, 1.5], [-102.4, -270, -102.4, -90, 1.5], [-102, -83.6, -8, -83.6, 1.5],
@@ -510,17 +521,21 @@ function scenery(m, ctx) {
   const stripe = ['#e2574c', '#3f8fc0', '#efb23c', '#59b0a4', '#f07a97'];
   for (let i = 0; i < 70; i++) {
     const x = -415 + r() * 385 + (r() > .75 ? 445 : 0), z = 20 + r() * 13; if (Math.abs(x + 285) < 9) continue;
-    m.at(x, groundY(x, z), z, r() * .8 - .4, () => {
+    const ry = r() * .8 - .4, off = (a, b) => [x + Math.cos(ry) * a + Math.sin(ry) * b, z - Math.sin(ry) * a + Math.cos(ry) * b]; m.at(x, groundY(x, z), z, ry, () => {
       const c = stripe[Math.floor(r() * 5)];
-      if (r() > .4) { m.at(0, 0, 0, 0, () => { for (let k = 0; k < 4; k++) m.quad('flat2', [-.5 + k * .25, .3, .5], [-.25 + k * .25, .3, .5], [-.25 + k * .25, 1.15, -.6], [-.5 + k * .25, 1.15, -.6], k % 2 ? WHITE : c); m.beam([-.55, 0, -.4], [-.55, .9, .3], .06, '#a77b52'); m.beam([.55, 0, -.4], [.55, .9, .3], .06, '#a77b52'); m.beam([-.55, 0, .6], [-.55, 1.2, -.65], .06, '#a77b52'); m.beam([.55, 0, .6], [.55, 1.2, -.65], .06, '#a77b52'); }); }
-      else { m.cyl(0, 0, 0, .05, 2.6, WHITE, 4); for (let k = 0; k < 8; k++) m.at(0, 2.1, 0, k * Math.PI / 4, () => m.quad('flat2', [-.62, 0, 1.5], [.62, 0, 1.5], [0, .7, 0], [0, .7, 0], k % 2 ? WHITE : c)); m.box(1.2, 0, .3, 1, .04, 1.9, stripe[(i * 3) % 5]); }
+      if (r() > .4) { const q = off(0, .02); beds.push([q[0], groundY(x, z), q[1], ry, { swim: true }, BAG, CHAIR]); m.at(0, 0, 0, 0, () => { for (let k = 0; k < 4; k++) m.quad('flat2', [-.5 + k * .25, .3, .5], [-.25 + k * .25, .3, .5], [-.25 + k * .25, 1.15, -.6], [-.5 + k * .25, 1.15, -.6], k % 2 ? WHITE : c); m.beam([-.55, 0, -.4], [-.55, .9, .3], .06, '#a77b52'); m.beam([.55, 0, -.4], [.55, .9, .3], .06, '#a77b52'); m.beam([-.55, 0, .6], [-.55, 1.2, -.65], .06, '#a77b52'); m.beam([.55, 0, .6], [.55, 1.2, -.65], .06, '#a77b52'); }); }
+      else { m.cyl(0, 0, 0, .05, 2.6, WHITE, 4); for (let k = 0; k < 8; k++) m.at(0, 2.1, 0, k * Math.PI / 4, () => m.quad('flat2', [-.62, 0, 1.5], [.62, 0, 1.5], [0, .7, 0], [0, .7, 0], k % 2 ? WHITE : c)); m.box(1.2, 0, .3, 1, .04, 1.9, stripe[(i * 3) % 5]); bed(...off(1.2, 0), ry, TOWEL[i % 3]); }
     });
   }
   for (let x = -1072; x < 440; x += 84) if (Math.abs(x + 285) > 14 && Math.abs(x) > 30 && Math.abs(x + 730) > 24) m.at(x, 0, 38 + shore(x), 0, () => { m.box(0, -3, 0, 1.6, 4.2, 40, '#b9ad9c', { mat: 'grain' }); m.solid(0, -3, 0, 1.6, 4.2, 40); });
   for (let i = 0; i < 54; i++) { // Hove: fewer deckchairs, more parasols
     const x = -1095 + r() * 640, z = 21 + r() * 11 + shore(x), c = stripe[Math.floor(r() * 5)]; if (Math.abs(x + 730) < 20) continue;
-    m.at(x, groundY(x, z), z, r(), () => { m.cyl(0, 0, 0, .05, 2.6, WHITE, 4); for (let k = 0; k < 8; k++) m.at(0, 2.1, 0, k * Math.PI / 4, () => m.quad('flat2', [-.62, 0, 1.5], [.62, 0, 1.5], [0, .7, 0], [0, .7, 0], k % 2 ? WHITE : c)); m.box(1.2, 0, .3, 1, .04, 1.9, stripe[(i * 3) % 5]); });
+    const ry = r(); bed(x + Math.cos(ry) * 1.2, z - Math.sin(ry) * 1.2, ry, TOWEL[i % 3]); m.at(x, groundY(x, z), z, ry, () => { m.cyl(0, 0, 0, .05, 2.6, WHITE, 4); for (let k = 0; k < 8; k++) m.at(0, 2.1, 0, k * Math.PI / 4, () => m.quad('flat2', [-.62, 0, 1.5], [.62, 0, 1.5], [0, .7, 0], [0, .7, 0], k % 2 ? WHITE : c)); m.box(1.2, 0, .3, 1, .04, 1.9, stripe[(i * 3) % 5]); });
   }
+  // Towels, in twos and threes, wherever there is room
+  { const q = rng(404); for (let i = 0, n = 0; i < 900 && n < 150; i++) { const x = -1080 + q() * 1530, z = 20 + q() * 11 + shore(x), k = 1 + Math.floor(q() * 2.6); if ([[-285, 12], [0, 16], [-730, 26]].some(([a, d]) => Math.abs(x - a) < d) || [...Array(20).keys()].some(j => Math.abs(x + 1072 - j * 84) < 5) || beds.some(b => Math.hypot(b[0] - x, b[2] - z) < 5)) continue; n++; for (let j = 0; j < k; j++) towel(m, x + j * 1.35, z + q() * .5, q() * .5 - .25, stripe[Math.floor(q() * 5)]); } }
+  // Tour bus stops
+  for (const t of tours) for (const [x, z, , sx, sz] of t.stops) m.at(x + sx * 3.1, G, z + sz * 3.1, 0, () => { m.cyl(0, 0, 0, .06, 3.1, '#cfd8da', 5); m.solidCyl(0, 0, 0, .1, 3.1); ctx.board('TOUR', 0, 2.8, 0, 1.3, .55, { fg: WHITE, bg: '#ee4f7e' }); });
   // More beach huts, and the old queen at the foot of Grand Avenue
   const HC = ['#59b0a4', '#e2574c', '#f4f0e4', '#efb23c', '#3f8fc0', '#f07a97', '#8fc36b', '#7f6fb5'];
   for (let i = 0; i < 36; i++) m.at(-704 + i * 3, 1.5, 17, 0, () => { const c = HC[(i * 3) % 8]; m.box(0, 0, 0, 2.4, 2.3, 2.8, c, { ao: .7 }); m.box(0, .15, 1.42, 1.3, 1.9, .08, WHITE); m.box(0, .15, 1.46, .06, 1.9, .06, shade(c, .7)); m.at(0, 2.3, 0, Math.PI / 2, () => m.gable(0, 0, 0, 3.2, 1.1, 2.8, '#6b7a80', c)); m.solid(0, 0, 0, 2.4, 2.9, 2.8); });
@@ -531,6 +546,7 @@ function scenery(m, ctx) {
 export default {
   id: 'brighton', name: 'Brighton & Hove', groundY, shore, seaEnd: SEA_END, extent: [-1210, 720],
   beach: [[-1210, -745, WIDE.by], ...[0, 1, 2, 3, 4, 5].map(i => [-745 + i * 5, -740 + i * 5, shore(-742.5 + i * 5)]), [-715, SEA_END, 0]], widen: WIDE, banks: [[-1210, BANK, 7, G - 1.7]],
+  tours, beds, flock: [[-40, 42, 122], [-150, 50, 150], [-285, 38, 116], [-170, 46, 96]], // where the starlings wander
   fleet: [ // kind, middle of its loop, half the loop's width and depth, colour, direction. Kept clear of both piers
     ['yacht', -950, 210, 60, 28, '#f07a97'], ['yacht', -640, 230, 60, 28, '#3f8fc0', -1], ['yacht', -430, 250, 60, 26, '#59b0a4'], ['yacht', 205, 232, 60, 26, '#efb23c', -1], ['yacht', 390, 200, 60, 28, '#e2574c'], ['yacht', -300, 520, 90, 40, '#efb23c'],
     ['fishing', -780, 160, 50, 18, '#3f8fc0'], ['fishing', -160, 224, 58, 11, '#59b0a4', -1], ['fishing', 330, 128, 60, 12, '#c8324f'], ['fishing', -600, 1004, 66, 14, '#efb23c'],

@@ -55,11 +55,11 @@ export class Missions {
       if (!m.on || !(Array.isArray(m.on) ? m.on.includes(type) : m.on === type)) continue;
       if (m.among && !m.among.includes(e.kind)) continue;
       if (m.kind && !(e.kinds ? e.kinds.includes(m.kind) : e.kind === m.kind)) continue;
-      if ((m.cop && !e.cop) || (m.brolly && !e.brolly) || (m.hawk && !e.hawk) || (m.boat && !e.boat) || (m.full && !e.full) || (m.min && !(e.n >= m.min))) continue;
+      if ((m.cop && !e.cop) || (m.brolly && !e.brolly) || (m.hawk && !e.hawk) || (m.boat && !e.boat) || (m.tour && !e.tour) || (m.sun && !e.sun) || (m.full && !e.full) || (m.min && !(e.n >= m.min))) continue;
       if (m.rush && !(this.busy && this.cur === m)) continue;
       const s = this.st(m);
       if (m.places || m.anywhere || m.each) { const at = m.each ? e[m.each] : e.place; if (!at || (m.places && !m.places.includes(at))) continue; s.set ||= []; if (s.set.includes(at)) continue; s.set.push(at); s.n = s.set.length; } else s.n++;
-      if (s.n >= this.need(m)) this.finish(m); else if (m === this.cur) { this.toast(`${m.name}: ${s.n} of ${this.need(m)}`); this.fresh = Math.max(this.fresh || 0, m.places ? 6 : 0); }
+      if (s.n >= this.need(m)) this.finish(m); else if (m === this.cur) { if (!e.hush) this.toast(`${m.name}: ${s.n} of ${this.need(m)}`); this.fresh = Math.max(this.fresh || 0, m.places ? 6 : 0); }
     }
     this.store();
   }
@@ -117,9 +117,10 @@ export class Missions {
     const p = this.gull.pos, set = (x, y, z) => { this.spot.set(x, y, z); this.spotOn = true; };
     if (m.cast) { if (m.on === 'deliver' && this.G.carry.some(c => c.kind === m.kind)) return; const o = (this.mine || []).filter(o => o.alive && o.kind === m.kind).sort((a, b) => a.pos.distanceTo(p) - b.pos.distanceTo(p))[0], l = this.loot.loose.find(l => l.kind === m.kind); if (l) set(l.mesh.position.x, l.mesh.position.y, l.mesh.position.z); else if (o) set(o.pos.x, o.pos.y + 1, o.pos.z); else set(...m.at); return; }
     const fair = m.ride && this.world.rides.find(r => r.id === m.ride); if (fair) { if (!this.aboard(m)) { const s = fair.seats[0]; this.spot.copy(s.p).applyMatrix4(s.bone.matrixWorld); this.spotOn = true; } return; }
-    if (m.ride) { const was = this.vehicle, keep = m.ride === 'bus' && was?.big && was.left > m.secs * 14 && was.obj.position.distanceTo(p) < 170, L = keep ? [was] : this.world.movers.filter(v => m.ride === 'bus' ? v.big && v.left > m.secs * 21 : v.id === m.ride), v = L.reduce((a, b) => !a || b.obj.position.distanceTo(p) < a.obj.position.distanceTo(p) ? b : a, null), q = v?.obj.position; this.vehicle = v; if (q && !(this.gull.mode === 'stand' && this.gull.on && (this.gull.on.big || this.gull.on.id === m.ride))) set(q.x, q.y + (m.ride === 'bus' ? 4.6 : 3), q.z); return; }
+    if (m.ride) { const was = this.vehicle, keep = m.ride === 'bus' && was?.big && was.left > m.secs * 14 && was.obj.position.distanceTo(p) < 170, L = keep ? [was] : this.world.movers.filter(v => m.ride === 'bus' ? v.big && v.left > m.secs * 21 : v.id === m.ride), v = L.reduce((a, b) => !a || b.obj.position.distanceTo(p) < a.obj.position.distanceTo(p) ? b : a, null), q = v?.obj.position; this.vehicle = v; if (q && !(this.gull.mode === 'stand' && this.gull.on && (this.gull.on.big || this.gull.on.id === m.ride))) set(q.x, q.y + (m.ride === 'bus' ? v.top || 4.6 : 3), q.z); return; }
     if (m.turbine) { const T = this.world.turbines?.reduce((a, b) => !a || Math.hypot(b.x + 285, b.z - 1080) < Math.hypot(a.x + 285, a.z - 1080) ? b : a, null); if (T) set(T.x, T.y, T.z); return; }
     if (m.places) { const got = this.st(m).set || [], L = m.places.filter(k => !got.includes(k)).map(k => this.nests.find(n => n.l.id === k)); let b = null; for (const n of L) if (!b || n.w.distanceTo(p) < b.w.distanceTo(p)) b = n; if (b) { if (m.on === 'nick') { const l = b.l; if (Math.hypot(l.x - p.x, l.z - p.z) > l.r * .7) set(l.x, this.city.groundY(l.x, l.z) + 5, l.z); } else set(b.w.x, b.w.y, b.w.z); } return; }
+    const mob = m.follow === 'flock' ? this.world.flock.c : m.follow === 'tour' ? this.world.tours.reduce((a, b) => !a || b.obj.position.distanceTo(p) < a.obj.position.distanceTo(p) ? b : a, null)?.obj.position : null; if (mob) { if (mob.distanceTo(p) > 20) set(mob.x, mob.y + (m.follow === 'tour' ? 5 : 0), mob.z); return; }
     if (m.at && Math.hypot(m.at[0] - p.x, m.at[2] - p.z) > 28) set(...m.at);
   }
   // During a run the lifebelt pulls gently instead of the loot. The same pull, plus matching speed, helps you land on roofs and turbines.

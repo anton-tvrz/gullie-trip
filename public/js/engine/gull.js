@@ -75,7 +75,7 @@ export class Gull {
         const h = this.phys.cast(this.pos, { x: 0, y: -1, z: 0 }, 6), gap = h ? h.timeOfImpact : this.city.groundY(this.pos.x, this.pos.z) < 0 ? this.pos.y : 99; if (gap < .9 - this.vel.y * .11) this.vel.y = damp(this.vel.y, (1 - gap) * 5, 22, dt);
       }
       // A stream of wind: hurry along it, and drift to its middle unless steering says otherwise
-      const s = this.wind && !this.busy && !this.diving && !this.stun ? this.wind.find(this.pos, this.yaw) : null; this.blown = damp(this.blown || 0, s ? 1 : 0, 3, dt); if (s) { const D = this.wind.dir, M = this.wind.mid, ease = 1 - Math.min(1, Math.abs(sx)) * .85; this.speed = damp(this.speed, s.speed || 42, 1.5, dt); this.yaw += wrap(Math.atan2(M.x + D.x * 26 - this.pos.x, M.z + D.z * 26 - this.pos.z) - this.yaw) * Math.min(1, dt * 1.8 * ease); if (!flap) this.vel.y = damp(this.vel.y, D.y * this.speed + THREE.MathUtils.clamp((M.y - this.pos.y) * .9, -7, 7), 3, dt); }
+      const s = this.wind && !(this.world.flock?.in > .2) && !this.busy && !this.diving && !this.stun ? this.wind.find(this.pos, this.yaw) : null; this.blown = damp(this.blown || 0, s ? 1 : 0, 3, dt); if (s) { const D = this.wind.dir, M = this.wind.mid, ease = 1 - Math.min(1, Math.abs(sx)) * .85; this.speed = damp(this.speed, s.speed || 42, 1.5, dt); this.yaw += wrap(Math.atan2(M.x + D.x * 26 - this.pos.x, M.z + D.z * 26 - this.pos.z) - this.yaw) * Math.min(1, dt * 1.8 * ease); if (!flap) this.vel.y = damp(this.vel.y, D.y * this.speed + THREE.MathUtils.clamp((M.y - this.pos.y) * .9, -7, 7), 3, dt); }
       if (this.stun) this.vel.y -= dt * 14;
       const vy = this.vel.y; this.forward(this.vel).multiplyScalar(this.speed); this.vel.y = vy;
     }

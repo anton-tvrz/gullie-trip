@@ -2,8 +2,8 @@
 //
 // Every mission has: id (never rename, saves use it), rank 1 to 5, name, say (the instruction) and pay in pounds.
 // Then one of these:
-//   on: 'nick' | 'splat' | 'knock' | 'sea' | 'scream' | 'deliver' | 'eat' | 'ridden' | 'bump' | 'surf'   with n (how many) and optional
-//       kind, among: [kinds], cop, brolly, hawk, boat, min, full   to be choosy about what counts
+//   on: 'nick' | 'splat' | 'knock' | 'sea' | 'scream' | 'deliver' | 'eat' | 'ridden' | 'bump' | 'surf' | 'flock'   with n (how many) and optional
+//       kind, among: [kinds], cop, brolly, hawk, boat, tour, sun, min, full   to be choosy about what counts
 //   places: [...] or n + anywhere: true      one at each of several sights (on: may also be 'perch' or 'top')
 //   each: 'ride' | 'voice' + n               n different ones of something
 //   run: [[x, y, z], ...] + time             fly through lifebelts in order (size: smaller belts for tight spaces)
@@ -12,6 +12,7 @@
 //   total: 'nests' | 'treasure' + n
 //   lose: true                               full council alert, then shake it off
 //   turbine: true                            land on a wind turbine
+// at: [x, y, z] or follow: 'tour' | 'flock'   where the marker points
 // cast: [...] puts particular people on their marks while the mission is being tracked.
 // alarm: how much the council alert jumps when you take the thing.
 // since: put a number on any mission added to a rank that is already out in the world, so nobody loses a hat they have won.
@@ -36,6 +37,8 @@ export default [
 
   { id: 'fair', rank: 1, since: 3, name: 'All the fun', say: 'Have a go on 5 different rides at the end of the Palace Pier. Just land on them.', on: 'ridden', each: 'ride', n: 5, pay: 50, at: [-8, 12, 150] },
 
+  { id: 'sunny', rank: 1, since: 6, name: 'Beach body', say: 'Nick 3 things off people sunbathing on the beach.', on: 'nick', sun: true, n: 3, pay: 40, at: [-140, 3, 27] },
+
   /* ---------- Menace ---------- */
   { id: 'wigs', rank: 2, name: 'Wig out', say: 'Nick 3 wigs. We shall never speak of it.', on: 'nick', kind: 'wig', n: 3, pay: 60 },
   { id: 'greedy', rank: 2, name: 'Greedy', say: 'Fill your beak right up and take the lot to one nest. Do it twice.', on: 'deliver', full: true, n: 2, pay: 60 },
@@ -57,6 +60,7 @@ export default [
   { id: 'creek', rank: 2, since: 4, name: 'Up the creek', say: 'Nick 2 paddles from the paddle boarders, just off the beach.', on: 'nick', kind: 'paddle', n: 2, pay: 60, at: [-140, 3, 66] },
   { id: 'surf', rank: 2, since: 5, name: 'Hang ten', say: 'Dive into a paddle boarder, land on the empty board and surf 80 metres.', on: 'surf', min: 80, n: 1, pay: 70, at: [-140, 3, 66] },
   { id: 'pram', rank: 2, since: 4, name: 'Like taking candy', say: 'Nick 3 things out of prams. Leave the baby.', on: 'nick', among: ['dummy', 'bear', 'bottle'], n: 3, pay: 60 },
+  { id: 'tour', rank: 2, since: 6, name: 'Hop on, nick off', say: 'Nick 4 things from the top deck of an open-top tour bus.', on: 'nick', tour: true, n: 4, pay: 70, follow: 'tour' },
   { id: 'range', rank: 2, since: 3, name: 'Vocal range', say: 'Get a reaction with 5 different screams. Hold Scream to choose one.', on: 'scream', each: 'voice', n: 5, pay: 60 },
   { id: 'loop', rank: 2, since: 3, name: 'Loop the loop', say: 'Stay on the Turbo Coaster for a whole lap, upside down bit included.', ride: 'turbo', secs: 33, pay: 70 },
 
@@ -80,6 +84,7 @@ export default [
 
   { id: 'call', rank: 3, since: 4, name: 'You\'re breaking up', say: 'Nick 3 phones off people who are still talking on them.', on: 'nick', kind: 'mobile', n: 3, pay: 80 },
   { id: 'pirate', rank: 3, since: 5, name: 'Piracy', say: 'Nick 4 things from people on boats.', on: 'nick', boat: true, n: 4, pay: 90, at: [-180, 3, 160] },
+  { id: 'flock', rank: 3, since: 6, name: 'Murmuration', say: 'Fly among the starlings for 15 seconds. Stay with them and they\'ll follow you.', on: 'flock', n: 15, pay: 90, follow: 'flock' },
   { id: 'dodgem', rank: 3, since: 3, name: 'Road rage', say: 'Land on a dodgem, drive it, and hit 10 others.', on: 'bump', n: 10, pay: 90, at: [-5.8, 9, 192.5] },
   {
     id: 'house', rank: 3, since: 3, name: 'Breaking and exiting', say: 'In one side of the Upside Down House and out of the other. Then back in by the front window.', pay: 100, time: 32, size: .62,
