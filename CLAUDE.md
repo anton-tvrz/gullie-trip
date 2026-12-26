@@ -47,6 +47,7 @@ Seat options: `chase` (camera follows the direction of travel), `steer` (the sti
 
 ## Sea
 
+- Ripples: `ripples()` in `world.js` makes a small repeating tile of wave slopes, and the sea shader slides two turned copies over each other. They fade out by 200 m, or the repeat shows as a grid from the air.
 - `city.fleet` lists the boats. Each kind in `KINDS` (`sea.js`) has its shape, solid parts, speed and crew spots. Crew are ordinary people with role `crew` who stand on a moving boat; a robbed spot refills after 25 seconds.
 - Knock a paddle boarder in and `Surf` adopts the loose board. It works like a fairground ride with the id `surf`, but does not count towards the rides. The wave builds, carries the gull along the shore and ends at the beach.
 - `city.winds` lists the wind streams: points, radius, speed. A gull only catches one that blows roughly the way it is facing, and where two overlap the one it points along wins. Keep them at 30 to 40 m, where people actually fly.

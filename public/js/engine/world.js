@@ -175,22 +175,31 @@ function sky(scene, city, W) {
   P.forEach((p, i) => c.setMatrixAt(i, M.makeScale(p[3], p[3] * .55, p[3] * .8).setPosition(p[0], p[1], p[2]))); c.frustumCulled = false; W.clouds = c; scene.add(c);
 }
 
+// Slopes of small waves, on a tile that repeats without a join. The sea slides two copies over each other, so the ripples never look like a pattern
+function ripples() {
+  const N = 128, r = rng(77), d = new Uint8Array(N * N * 4), waves = Array.from({ length: 26 }, () => { const a = r() * 6.283, k = 2 + r() * r() * 13, i = Math.round(Math.cos(a) * k), j = Math.round(Math.sin(a) * k) || 1; return [i, j, r() * 6.283, 1 / Math.hypot(i, j) ** .75]; });
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let sx = 0, sz = 0; for (const [i, j, p, m] of waves) { const c = Math.cos((x * i + y * j) / N * 6.2832 + p) * m, l = Math.hypot(i, j); sx += c * i / l; sz += c * j / l; } const o = (y * N + x) * 4; d[o] = Math.max(0, Math.min(255, 128 + sx * 52)); d[o + 1] = Math.max(0, Math.min(255, 128 + sz * 52)); d[o + 3] = 255; }
+  const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
+
 function sea(scene, city, W) {
   const g = new THREE.PlaneGeometry(2200, 2200, 140, 140); g.rotateX(-Math.PI / 2); g.translate(0, 0, 1099);
   const sun = new THREE.Vector3(...city.sun).normalize();
   const mat = new THREE.ShaderMaterial({
-    uniforms: { lite: { value: new THREE.Vector3(1, 1, 1) }, spec: { value: new THREE.Vector3(1.4, 1.2, .84) }, t: { value: 0 }, sun: { value: sun }, end: { value: city.seaEnd }, wide: { value: new THREE.Vector3(-city.widen.from, -city.widen.to, city.widen.by) }, fogC: { value: scene.fog.color }, fogN: { value: scene.fog.near }, fogF: { value: scene.fog.far } },
+    uniforms: { lite: { value: new THREE.Vector3(1, 1, 1) }, spec: { value: new THREE.Vector3(1.4, 1.2, .84) }, t: { value: 0 }, rip: { value: ripples() }, sun: { value: sun }, end: { value: city.seaEnd }, wide: { value: new THREE.Vector3(-city.widen.from, -city.widen.to, city.widen.by) }, fogC: { value: scene.fog.color }, fogN: { value: scene.fog.near }, fogF: { value: scene.fog.far } },
     vertexShader: `uniform float t;varying vec3 w;varying float dist;
       void main(){vec4 p=modelMatrix*vec4(position,1.);float k=smoothstep(30.,110.,p.z);
       p.y+=(sin(p.x*.07+t*.8)*.3+sin(p.z*.11-t*1.1)*.35+sin((p.x+p.z)*.19+t*1.5)*.12)*(.25+k*.75)-.05;w=p.xyz;vec4 v=viewMatrix*p;dist=-v.z;gl_Position=projectionMatrix*v;}`,
-    fragmentShader: `uniform float t,end,fogN,fogF;uniform vec3 sun,fogC,wide,lite,spec;varying vec3 w;varying float dist;
+    fragmentShader: `uniform sampler2D rip;uniform float t,end,fogN,fogF;uniform vec3 sun,fogC,wide,lite,spec;varying vec3 w;varying float dist;
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       void main(){vec2 p=w.xz;float sz=w.z-smoothstep(wide.x,wide.y,-w.x)*wide.z;float a=n(p*.35+vec2(t*.5,t*.3)),b=n(p*.8-vec2(t*.6,-t*.4)),c=n(p*.09+t*.1);
       vec3 nn=normalize(vec3((a-.5)*.7+(b-.5)*.5,1.6,(b-.5)*.7+(a-.5)*.4));vec3 v=normalize(cameraPosition-w);
+      vec2 r1=texture2D(rip,vec2(p.x*.8+p.y*.6,p.y*.8-p.x*.6)*.031+vec2(t*.011,-t*.019)).xy-.502,r2=texture2D(rip,vec2(p.x*.36-p.y*.93,p.x*.93+p.y*.36)*.077+vec2(-t*.03,t*.021)).xy-.502;
+      vec2 rp=(vec2(r1.x*.8-r1.y*.6,r1.x*.6+r1.y*.8)+vec2(r2.x*.36+r2.y*.93,r2.y*.36-r2.x*.93))*(1.-smoothstep(40.,200.,dist)*.9);nn=normalize(nn+vec3(rp.x,0.,rp.y)*.6);
       float f=pow(1.-max(dot(nn,v),0.),3.);float sh=w.x<end?smoothstep(36.,120.,sz):.55;
       vec3 col=mix(vec3(.24,.66,.62),vec3(.045,.3,.4),sh);col=mix(col,vec3(.03,.24,.36),smoothstep(120.,400.,w.z)*.7);col+=(c-.5)*.07;
-      col=mix(col,vec3(.68,.85,.9),f*.55);vec3 hv=normalize(sun+v);float sp=pow(max(dot(nn,hv),0.),140.);
+      col=mix(col,vec3(.68,.85,.9),f*.55);col*=1.+dot(rp,sun.xz)*.42;vec3 hv=normalize(sun+v);float sp=pow(max(dot(nn,hv),0.),140.);
       if(w.x<end){float e=sz-38.5-sin(w.x*.05+t*.35)*1.6-sin(t*.7+w.x*.013)*2.2;float fm=smoothstep(2.6,0.,abs(e-1.))*step(.32,a+b*.5)+smoothstep(1.4,0.,abs(e-9.-sin(w.x*.03+t*.2)*2.))*step(.62,a)*.7;col=mix(col,vec3(1.),clamp(fm,0.,.92));}
       col=mix(col,vec3(1.),step(.93,a*b*1.35)*.5);
       col=col*lite+spec*sp;col=mix(col,fogC,smoothstep(fogN,fogF,dist));gl_FragColor=vec4(col,1.);
